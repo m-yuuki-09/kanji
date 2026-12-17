@@ -499,6 +499,13 @@ const stageOpen=st=>areaOpen(st.area)&&(st.n===1||mpOf(sid2(st.area,st.n-1)).c>0
 const areaProg=a=>{const ss=stages().filter(x=>x.area===a.k);return{ss,done:ss.filter(x=>mpOf(x.id).c>0).length}};
 const curArea=()=>{const si=startIdx();return AREAS.slice(si).concat(AREAS.slice(0,si)).find(a=>a.k!=='boss'&&areaProg(a).done<areaProg(a).ss.length)||AREAS[5]};
 let mapSel=null;
+let lockT=0;
+function lockMsg(nm,pv){
+  const el=$('#lockmsg');SND.se&&SND.se('ng');
+  el.innerHTML=`<div class="lm-in"><div class="lm-ic">🔒</div><b>ここは まだ行けないよ</b><p>「${esc(pv)}」のボスを倒すと、<br>「${esc(nm)}」に行けるようになる。</p><span class="sm mut">タップで とじる</span></div>`;
+  el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
+  clearTimeout(lockT);lockT=setTimeout(()=>{el.hidden=true},2600)}
+$('#lockmsg').addEventListener('click',()=>{clearTimeout(lockT);$('#lockmsg').hidden=true});
 function renderMap(){
   const el=$('#v-map'),cur=curArea(),sel=AREAS.find(a=>a.k===mapSel)||cur,pf=S.pf||{hero:'m'};
   const nodes=AREAS.map(a=>{
@@ -506,6 +513,12 @@ function renderMap(){
     const p=areaProg(a),full=p.done===p.ss.length;
     const lk=!areaOpen(a.k);
     return `<button class="wn${a===sel?' sel':''}${a===cur?' cur':''}${full?' full':''}${lk?' locked':''}" data-area="${a.k}" style="left:${a.x*100}%;top:${a.y*100}%"><i>${lk?'🔒':full?'✔':p.done+'/'+p.ss.length}</i><span>${a.nm}</span></button>`}).join('');
+  let seen;try{seen=JSON.parse(localStorage.getItem('kanji-wo')||'null')}catch(e){seen=null}
+  const openNow=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)).map(a=>a.k);
+  if(!Array.isArray(seen))seen=openNow; // はじめて見る端末では、いま開いている世界を「見た」ことにする
+  const fog=AREAS.filter(a=>a.k!=='boss').map(a=>{const op=areaOpen(a.k),rv=op&&!seen.includes(a.k);
+    return !op||rv?`<i class="wfog${rv?' reveal':''}" style="left:${a.x*100}%;top:${a.y*100}%"></i>`:''}).join('');
+  try{localStorage.setItem('kanji-wo',JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
   let panel='';
   if(sel.k!=='boss'){const p=areaProg(sel);
@@ -515,11 +528,11 @@ function renderMap(){
     <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題（8〜12問）と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
     ${p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
       return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・正解${x.need}問で撃破・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
-  el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${nodes}${hero}</div>${panel}`;
+  el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${fog}${nodes}${hero}</div>${panel}`;
 }
 $('#v-map').addEventListener('click',e=>{
   const a=e.target.closest('[data-area]');
-  if(a){if(a.dataset.area==='boss'){location.hash='#mock';return}mapSel=a.dataset.area;renderMap();bgmSync();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a){if(a.dataset.area==='boss'){location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,AREAS[i-1].nm);return}mapSel=a.dataset.area;renderMap();bgmSync();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
   const b=e.target.closest('[data-st]');if(b){const st=stages().find(x=>x.id===b.dataset.st);if(st)startStage(st)}
 });
 function startStage(st){
