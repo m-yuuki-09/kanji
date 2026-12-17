@@ -289,3 +289,10 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 #story .shade{background:radial-gradient(ellipse at center,rgba(0,0,0,.72) 0%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.25) 100%)}
 #story .tx{max-width:560px;padding:0 26px;text-shadow:0 2px 8px #000,0 0 3px #000;font-size:clamp(18px,2.2vw,24px)}
 @keyframes fgf{from{opacity:0}to{opacity:1}}
+
+#story .tx{text-wrap:balance;word-break:auto-phrase;line-break:strict}
+#story .sc .fg.wide{width:min(96%,560px);max-width:none;max-height:none;filter:drop-shadow(0 0 18px rgba(150,70,255,.55)) drop-shadow(0 6px 14px #000);animation:fgw 6s ease-out both}
+@keyframes fgw{from{opacity:0;transform:scale(.86)}to{opacity:1;transform:scale(1)}}
+#story .sc .fg.portrait{width:min(66%,280px);height:42vh;max-height:none;object-fit:cover;object-position:50% 0;border:2px solid #8a7458;border-radius:6px;box-shadow:0 0 0 4px #000,0 10px 30px rgba(0,0,0,.7);filter:none}
+
+#story .nw{white-space:nowrap}
