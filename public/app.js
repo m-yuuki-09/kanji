@@ -516,8 +516,10 @@ function renderMap(){
   let seen;try{seen=JSON.parse(localStorage.getItem('kanji-wo')||'null')}catch(e){seen=null}
   const openNow=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)).map(a=>a.k);
   if(!Array.isArray(seen))seen=openNow; // はじめて見る端末では、いま開いている世界を「見た」ことにする
-  const fog=AREAS.filter(a=>a.k!=='boss').map(a=>{const op=areaOpen(a.k),rv=op&&!seen.includes(a.k);
-    return !op||rv?`<i class="wfog${rv?' reveal':''}" style="left:${a.x*100}%;top:${a.y*100}%"></i>`:''}).join('');
+  const lit=AREAS.filter(a=>a.k==='boss'||areaOpen(a.k));
+  const hole=lit.map(a=>`radial-gradient(circle at ${a.x*100}% ${a.y*100}%,transparent 0,transparent 9cqw,#000 17cqw)`).join(',');
+  const dark=`<i class="wdark" style="${hole?`-webkit-mask-image:${hole};mask-image:${hole}`:''}"></i>`;
+  const fog=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)&&!seen.includes(a.k)).map(a=>`<i class="wfog reveal" style="left:${a.x*100}%;top:${a.y*100}%"></i>`).join('');
   try{localStorage.setItem('kanji-wo',JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
   let panel='';
@@ -528,7 +530,7 @@ function renderMap(){
     <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題（8〜12問）と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
     ${p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
       return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・正解${x.need}問で撃破・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
-  el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${fog}${nodes}${hero}</div>${panel}`;
+  el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div>${panel}`;
 }
 $('#v-map').addEventListener('click',e=>{
   const a=e.target.closest('[data-area]');

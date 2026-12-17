@@ -373,10 +373,12 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 #plc .opt{width:100%}
 
 /* 未解放の世界：その場所そのものを暗くする。解放されたら、霧が晴れて明るくなる */
-:root[data-skin=quest] .wfog{position:absolute;width:44%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
-  background:radial-gradient(circle,rgba(6,5,10,.92) 0,rgba(6,5,10,.88) 42%,rgba(6,5,10,.55) 62%,rgba(6,5,10,0) 76%);transition:opacity 1.4s}
+:root[data-skin=quest] .wmap{container-type:inline-size}
+:root[data-skin=quest] .wdark{position:absolute;inset:0;pointer-events:none;background:rgba(4,3,9,.82);-webkit-mask-composite:source-in;mask-composite:intersect;border-radius:inherit}
+:root[data-skin=quest] .wfog{position:absolute;width:34cqw;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:radial-gradient(circle,rgba(4,3,9,.82) 0,rgba(4,3,9,.82) 50%,rgba(4,3,9,0) 100%)}
 :root[data-skin=quest] .wfog.reveal{animation:wreveal 2.2s .5s ease-out forwards}
-@keyframes wreveal{0%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+@keyframes wreveal{0%{opacity:1}100%{opacity:0}}
 :root[data-skin=quest] .wn.locked span{color:#8a8279}
 #lockmsg{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(6,4,2,.45)}
 #lockmsg[hidden]{display:none}
