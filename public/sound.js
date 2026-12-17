@@ -42,7 +42,11 @@ const SEF={
   clear:t=>{[523,659,784,1047].forEach((f,i)=>tone(seGain,t+i*.11,f,.18,{v:.15}));[523,659,784,1047].forEach(f=>tone(seGain,t+.5,f,.9,{w:'triangle',v:.16}))},
   lose:t=>{[440,370,330,262].forEach((f,i)=>tone(seGain,t+i*.2,f,.34,{w:'triangle',v:.22}))},
   evo:t=>{[523,587,659,784,880,988,1175,1319,1568].forEach((f,i)=>tone(seGain,t+i*.09,f,.3,{w:'triangle',v:.2}));[1047,1319,1568].forEach(f=>tone(seGain,t+.95,f,1.2,{w:'sine',v:.18}))},
-  boss:t=>{tone(seGain,t,110,.9,{w:'sawtooth',v:.2,to:55});noise(seGain,t,.5,.25,800)}
+  boss:t=>{tone(seGain,t,110,.9,{w:'sawtooth',v:.2,to:55});noise(seGain,t,.5,.25,800)},
+  hit:t=>{noise(seGain,t,.09,.22,2500);tone(seGain,t,900,.11,{w:'sawtooth',v:.12,to:260})},
+  down:t=>{noise(seGain,t,.4,.3,500);tone(seGain,t,520,.5,{w:'sawtooth',v:.18,to:70});[1319,1568,2093].forEach((f,i)=>tone(seGain,t+.3+i*.08,f,.25,{w:'triangle',v:.12}))},
+  bossdown:t=>{noise(seGain,t,.9,.38,300);tone(seGain,t,300,.9,{w:'sawtooth',v:.24,to:40});tone(seGain,t+.15,150,.8,{w:'square',v:.16,to:35});
+    [523,659,784,1047,1319,1568].forEach((f,i)=>tone(seGain,t+.7+i*.1,f,.3,{w:'triangle',v:.2}));[523,784,1047,1568].forEach(f=>tone(seGain,t+1.4,f,1.4,{w:'sine',v:.18}))}
 };
 /* ---- BGM（8小節のループ） ---- */
 function seq(s){return s.trim().split(/\s+/).map(x=>{const[n,d]=x.split(':');return[n==='R'?null:midi(n),+d]})}
@@ -61,6 +65,15 @@ const TRACKS={
     pad:[['D3','A3','F4'],['Bb2','F3','D4'],['F3','C4','A4'],['A2','E3','C#4'],['D3','A3','F4'],['Bb2','F3','D4'],['C3','G3','E4'],['A2','E3','C#4']].map(c=>c.map(midi)),
     wave:'triangle'}
 };
+/* ---- ワールドごとのBGM（基本の曲を移調・テンポ違い・ドラム違いにして作る） ---- */
+const xp=(T,sh,o)=>Object.assign({},T,o||{},{lead:T.lead.map(([m,d])=>[m==null?null:m+sh,d]),bass:T.bass&&T.bass.map(([m,d])=>[m+sh,d]),pad:T.pad&&T.pad.map(c=>c.map(m=>m+sh))});
+const WORLDS={k4:[0,108,156,'k.h.s.h.','square'],k3:[2,100,150,'k.hhs.h.','triangle'],p2:[5,116,160,'k.h.s.hh','square'],k2:[-2,96,148,'k.h.s.h.','triangle'],p1:[7,120,164,'k.hhs.hk','square'],k1:[-4,104,168,'k.h.skh.','sawtooth']};
+for(const k in WORLDS){const[sh,bf,bb,dr,wv]=WORLDS[k],lv=wv==='sawtooth'?.7:1;
+  const sc=(T)=>Object.assign({},T.vol,{lead:T.vol.lead*lv});
+  TRACKS['field:'+k]=xp(TRACKS.field,sh,{bpm:bf,drum:dr,wave:wv==='sawtooth'?'square':wv});
+  TRACKS['battle:'+k]=xp(TRACKS.battle,sh,{bpm:bb,wave:wv,vol:sc(TRACKS.battle)});
+  TRACKS['boss:'+k]=xp(TRACKS.battle,sh-5,{bpm:bb+18,drum:'kkhskhsk',wave:'sawtooth',vol:{lead:.085,bass:.27,hat:.07}});
+}
 function playBar(tr,bar,t0,spb){
   // 1小節（4拍）ぶんの音を予約
   const T=TRACKS[tr],bt=bar*4;

@@ -45,6 +45,9 @@ function cleanProfile(p) {
     st: int(p.st, 0, 9999),
     ti: String(p.ti || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 14),
     acc: int(p.acc, 0, 100),
+    wc: int(p.wc, 0, 99999),
+    wd: /^\d{4}-\d{2}-\d{2}$/.test(String(p.wd || '')) ? String(p.wd) : '',
+    cl: int(p.cl, 0, 999),
     t: Date.now(),
   };
 }

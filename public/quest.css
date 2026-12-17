@@ -309,3 +309,28 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 .tqc{display:block;width:100%;text-align:left;margin:5px 0;min-height:44px}
 .tqc.ok{border-color:var(--ok)!important;background:rgba(80,180,100,.2)}.tqc.ng{border-color:var(--ng)!important;background:rgba(220,70,70,.2)}
 .tqr{margin-top:8px}.tqr p{margin:4px 0 8px!important;padding:0!important;background:none!important;font-size:14px!important}
+
+/* 撃破演出 */
+@keyframes qhit{0%,100%{transform:translateX(0)}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes qdie{0%{filter:brightness(2.4) saturate(0);transform:scale(1)}25%{transform:translateX(-6px) scale(1.04)}50%{filter:brightness(3) saturate(0);transform:translateX(6px) scale(1.06)}100%{filter:grayscale(1) brightness(.5);transform:scale(.92) translateY(6px)}}
+:root[data-skin=quest] .qbattle img.hit{animation:qhit .35s ease-out}
+:root[data-skin=quest] .qbattle img.die{animation:qdie .9s ease-out forwards}
+:root[data-skin=quest] .qclear{position:relative;overflow:hidden}
+:root[data-skin=quest] .qclear .burst{position:absolute;left:50%;top:44%;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff6d6 0,#f6c46a 35%,rgba(246,196,106,0) 70%);opacity:0;animation:qburst .9s ease-out}
+:root[data-skin=quest] .qclear.bossdown .burst{animation:qburst 1.4s ease-out,qburst2 1.4s .2s ease-out}
+@keyframes qburst{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(22)}}
+@keyframes qburst2{0%{box-shadow:0 0 0 0 rgba(246,196,106,.9)}100%{box-shadow:0 0 0 90px rgba(246,196,106,0)}}
+:root[data-skin=quest] .qclear.win .big{animation:qpop .5s cubic-bezier(.2,1.6,.4,1)}
+:root[data-skin=quest] .qclear.bossdown .big{animation:qpop .7s cubic-bezier(.2,1.6,.4,1),qglow 1.6s ease-in-out infinite alternate}
+@keyframes qpop{0%{transform:scale(.4);opacity:0}100%{transform:scale(1);opacity:1}}
+@keyframes qglow{to{text-shadow:0 3px 0 #7a4512,0 0 22px rgba(246,196,106,.9)}}
+@media (prefers-reduced-motion:reduce){:root[data-skin=quest] .qbattle img.hit,:root[data-skin=quest] .qbattle img.die,:root[data-skin=quest] .qclear .burst,:root[data-skin=quest] .qclear .big{animation:none!important}}
+/* ランキング */
+.rkh{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.rkh button{min-height:40px}.rkh button[aria-pressed=true]{background:#e8912a;border-color:#e8912a;color:#1b130b}
+.rkr{display:flex;align-items:center;gap:10px;padding:8px 10px;margin:6px 0;border-radius:10px;background:#221c17;border:1px solid #3a3027}
+.rkr.me{border-color:#e8912a;background:#2d2217}
+.rkr .no{flex:none;width:30px;text-align:center;font-size:20px;font-weight:800}
+.rkr .nm{flex:1;min-width:0}.rkr .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rkr .v{flex:none;font-size:18px;font-weight:800;color:#f6c46a}
+.rkr .fav{min-width:0;zoom:.6;flex:none}

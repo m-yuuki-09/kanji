@@ -470,7 +470,7 @@ function renderMap(){
 }
 $('#v-map').addEventListener('click',e=>{
   const a=e.target.closest('[data-area]');
-  if(a){if(a.dataset.area==='boss'){location.hash='#mock';return}mapSel=a.dataset.area;renderMap();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a){if(a.dataset.area==='boss'){location.hash='#mock';return}mapSel=a.dataset.area;renderMap();bgmSync();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
   const b=e.target.closest('[data-st]');if(b){const st=stages().find(x=>x.id===b.dataset.st);if(st)startStage(st)}
 });
 function startStage(st){
@@ -484,7 +484,8 @@ function stageEnd(){
   let first=false;
   if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;if(win)wk().cl++;sess.first=first;persist();SND.se(win?(st.boss?'boss':'clear'):'lose');if(first)setTimeout(()=>SND.se('coin'),1000)}
   first=sess.first;const nx=stageNext(st);
-  el.innerHTML=`<div class="qonly qclear ${win?'win':'lose'}"><div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
+  if(!sess.sePlayed){sess.sePlayed=1;sess.ended=1;SND.se(win?(st.boss?'bossdown':'clear'):'lose');bgmSync()}
+  el.innerHTML=`<div class="qonly qclear ${win?'win':'lose'}${win&&st.boss?' bossdown':''}">${win?'<i class="burst"></i>':''}<div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
    <div class="sm">${win?`${esc(st.name)}を倒した！`:'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
    ${win?`<div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3-stars)}</span></div><div class="sm mut">ノーミスで★3</div>${first?`<div class="sm" style="color:var(--acc)">🪙 +${STAGE_COIN}</div>`:''}${first&&nx?'<div class="sm" style="color:var(--acc)">次の敵が解放された！</div>':''}`
      :`<div class="sm mut">正解 ${sess.ok}／${sess.list.length}問。同じ問題が同じ順番で出る。間違えた問題は明日の復習にも出る。</div>`}</div>
@@ -584,7 +585,7 @@ const MON=[['golem','ルーンゴーレム','通常'],['minotaur','ラビリン�
 function battleHTML(){
   if(!sess.mon)sess.mon=sess.list.length>=20?MON[1]:MON[0];
   const[img,nm,rk]=sess.mon,hp=Math.max(0,sess.list.length-sess.ok),H=sess.hearts||3,lf=Math.max(0,H-sess.ng);
-  return `<div class="qonly qbattle${/c3$/.test(img)?' w3':/c2$/.test(img)?' w2':''}"><img src="/quest/${img}.webp" alt="${nm}" class="${hp?'':'down'}"><div class="bi"><div class="row" style="justify-content:space-between"><b>${nm}</b><span class="tag">${rk}</span></div>
+  return `<div class="qonly qbattle${/c3$/.test(img)?' w3':/c2$/.test(img)?' w2':''}"><img src="/quest/${img}.webp" alt="${nm}" class="${hp?(sess.ans===true?'hit':''):'down die'}"><div class="bi"><div class="row" style="justify-content:space-between"><b>${nm}</b><span class="tag">${rk}</span></div>
   <div class="hp"><i style="width:${hp/sess.list.length*100}%"></i></div><div class="row sm" style="justify-content:space-between"><span>HP ${hp} / ${sess.list.length}</span><span class="hearts">冒険者 ${'♥'.repeat(lf)}${'♡'.repeat(H-lf)}</span></div></div></div>`;
 }
 function clearHTML(){
@@ -644,6 +645,7 @@ $('#qplay').addEventListener('click',async e=>{
   if(e.target.closest('#qagain')){const l=sess.again();if(l.length)startQuiz(l,sess.again);return}
   const a=e.target.closest('[data-a]'),q=sess&&sess.list[sess.i];
   if(a&&sess.ans===null){const ok=+a.dataset.a===q[4],sec=(Date.now()-(sess.t0||Date.now()))/1000;sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok,sec);SND.se(ok?'ok':'ng');{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
+    if(ok){const dead=sess.ok>=sess.list.length;setTimeout(()=>SND.se(dead?((sess.stage&&sess.stage.boss)?'bossdown':'down'):'hit'),dead?220:130)}
     document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)';else if(b===a)b.style.borderColor='var(--ng)'});
     $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
@@ -831,11 +833,11 @@ $('#v-mock').addEventListener('click',e=>{
 if(cur&&!cur.done)runTick();
 
 /* ========= フレンド・共闘 ========= */
-const FR={d:null,err:'',msg:'',inv:null,play:null,t:null};
+const FR={d:null,err:'',msg:'',inv:null,play:null,t:null,rk:'wc'};
 const fcode=c=>c.slice(0,4)+'-'+c.slice(4);
 const frName=p=>esc((p&&p.nick)||'ぼうけんしゃ');
 function myProf(){const p=S.pf||{};let r=0,w=0;for(const k in S.it){r+=S.it[k].r||0;w+=S.it[k].w||0}
-  const mys=isMys(p);return{nick:p.nick||'',hero:p.hero,skin:p.skin||0,pet:p.pet,stage:mys?0:petStage(p.love||0),mys:mys?1:0,lv:questLv().lv,hs:heroStage(),st:streak(),acc:r+w?Math.round(r/(r+w)*100):0,ti:myTitle()}}
+  const mys=isMys(p);return{nick:p.nick||'',hero:p.hero,skin:p.skin||0,pet:p.pet,stage:mys?0:petStage(p.love||0),mys:mys?1:0,lv:questLv().lv,hs:heroStage(),st:streak(),acc:r+w?Math.round(r/(r+w)*100):0,ti:myTitle(),wc:wkSum(d=>S.cnt[d]),wd:wkStart(),cl:Object.values(S.mp||{}).filter(m=>m.c>0).length}}
 async function frApi(a,x){
   if(!sid||!canPush)throw new Error('クラウド同期が使える状態でないため、フレンド機能は使えません。');
   const r=await fetch('/api/friends',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({a,sid,p:myProf()},x||{}))});
@@ -858,6 +860,18 @@ function roomHTML(r){
   return `<div class="card frroom"><div class="row" style="justify-content:space-between"><b>${SUB[r.k]} ${bn}</b>${st}</div>
   <div class="hp" style="margin:8px 0"><i style="width:${r.hp/r.max*100}%"></i></div><div class="sm" style="margin-bottom:6px">ボスHP ${r.hp} / ${r.max}　（2人で合わせて${r.max}問正解で撃破）</div>${mem}
   <div class="row" style="margin-top:10px">${frOpen(r)?`<button class="btn" data-play="${r.id}">⚔ 戦う</button>`:''}${r.status==='won'&&!got?`<button class="btn" data-pay="${r.id}">🎁 ごほうびを受け取る</button>`:''}${r.status==='won'&&got?'<span class="sm mut">ごほうび受け取り済み（🪙100・ごはん1）</span>':''}${done&&r.status==='lost'?'<span class="sm mut">時間切れ。また誘ってみよう。</span>':''}${r.status==='open'&&!frOpen(r)?'<span class="sm mut">全問解き終わった。相手を待とう。</span>':''}</div></div>`}
+const RKS={wc:['今週の問題数',p=>p.wd===wkStart()?p.wc||0:0,v=>v+'問'],st:['連続日数',p=>p.st||0,v=>v+'日'],lv:['レベル',p=>p.lv||1,v=>'Lv.'+v],cl:['クリア',p=>p.cl||0,v=>v+'面']};
+function rankHTML(d){
+  if(!d.friends.length)return '';
+  const [lab,f,fmt]=RKS[FR.rk],me=Object.assign({code:'me',me:1},myProf());
+  const rows=[me,...d.friends].map(p=>({p,v:f(p)})).sort((a,b)=>b.v-a.v||(a.p.me?-1:b.p.me?1:0));
+  let last=null,rk=0;rows.forEach((r,i)=>{if(r.v!==last){rk=i+1;last=r.v}r.rk=rk});
+  const medal=n=>n===1?'🥇':n===2?'🥈':n===3?'🥉':n;
+  const mine=rows.find(r=>r.p.me);
+  return `<h3>ランキング</h3><div class="rkh">${Object.entries(RKS).map(([k,v])=>`<button data-rk="${k}" aria-pressed="${FR.rk===k}">${v[0]}</button>`).join('')}</div>
+  ${rows.map(r=>`<div class="rkr${r.p.me?' me':''}"><span class="no">${medal(r.rk)}</span>${frAv(r.p)}<span class="nm"><b>${r.p.me?'あなた':frName(r.p)}</b>${r.p.ti?`<span class="sm mut">🏅${esc(r.p.ti)}</span>`:''}</span><span class="v">${fmt(r.v)}</span></div>`).join('')}
+  <p class="sm mut" style="margin:4px 0 14px">${mine.rk===1?'いま、フレンドの中でいちばん！':'あなたは'+rows.length+'人中'+mine.rk+'位。'}${FR.rk==='wc'?'今週（月曜はじまり）の問題数。相手の数は、相手がアプリを開いたときに更新される。':''}</p>`;
+}
 function renderFriends(){
   const el=$('#v-friends');if(!el)return;
   if(FR.play){renderFPlay();return}
@@ -873,10 +887,11 @@ function renderFriends(){
   <div class="card"><h3>フレンドを追加</h3><div class="row"><input id="frin" aria-label="フレンドコード" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" style="flex:1;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)"><button class="btn" id="frreq">申請する</button></div>${msg}</div>
   ${d.reqs.length?`<h3>届いている申請</h3>${d.reqs.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">Lv.${p.lv||1}</span></div><div class="row" style="gap:6px"><button class="btn" data-acc="${p.code}">承認</button><button data-dec="${p.code}">見送る</button><button data-blk="${p.code}">ブロック</button></div></div>`).join('')}`:''}
   <h3>共闘ボス</h3>${d.rooms.length?d.rooms.map(roomHTML).join(''):'<div class="card soft sm">フレンドを誘って、同じボスを2人で倒そう。それぞれ自分のペースで解いて、正解の数だけボスのHPが減る。時間は48時間。</div>'}
+  ${rankHTML(d)}
   <h3>フレンド（${d.friends.length}）</h3>${d.friends.length?d.friends.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">${p.ti?'🏅'+esc(p.ti)+'　':''}Lv.${p.lv||1} ・ 🔥${p.st||0}日 ・ 正答率${p.acc||0}%</span></div>
   <div class="row" style="gap:6px"><button class="btn" data-inv="${p.code}">共闘に誘う</button><button data-del="${p.code}">削除</button><button data-blk="${p.code}">ブロック</button></div>
   ${FR.inv===p.code?`<div class="chips" style="flex:1 1 100%">${Object.entries(SUB).map(([k,v])=>`<button data-mk="${k}">${v}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="card soft sm">まだフレンドがいない。コードを教え合って追加しよう。</div>'}
-  <p class="sm mut">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・見た目だけ。</p>`;
+  <p class="sm mut">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・今週の問題数・クリアしたステージ数・称号・見た目だけ（ランキングにも使われる）。</p>`;
 }
 function renderFPlay(){
   const el=$('#v-friends'),P=FR.play,r=P.room,[img,bn]=frBoss(r.k),i=r.m[r.me].n,hp=r.hp;
@@ -897,6 +912,7 @@ $('#v-friends').addEventListener('click',async e=>{
   if(g('#frreq')){const c=$('#frin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){FR.msg='8文字のコードを入れてね。';renderFriends();return}
     try{const v=await frApi('req',{code:c});FR.msg=v.joined?'フレンドになった！':'申請を送った。承認されるとフレンドになる。'}catch(err){FR.msg=err.message}await frLoad();renderFriends();return}
   let b;
+  if(b=g('[data-rk]')){FR.rk=b.dataset.rk;renderFriends();return}
   if(b=g('[data-acc]')){act('acc',{code:b.dataset.acc});return}
   if(b=g('[data-dec]')){act('dec',{code:b.dataset.dec});return}
   if(b=g('[data-del]')){if(confirm('フレンドから削除する？'))act('del',{code:b.dataset.del});return}
@@ -1069,9 +1085,15 @@ function renderRecord(){
 /* ========= ルーティング ========= */
 const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings','skin','weak','record','title'];
 const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'||v==='weak'||v==='record'||v==='title'?'home':v==='skin'?'shop':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+const WORLD_KEYS=['k4','k3','p2','k2','p1','k1'];
+function bgmWorld(){const v=location.hash.slice(1);let w=null;
+  if(sess&&sess.stage)w=sess.stage.area;else if(v==='map'&&mapSel)w=mapSel;else if(v==='friends'&&FR.play)w=FR.play.room.k;
+  else{try{const n=nextStage();w=n&&n.a.k}catch(e){}}
+  return WORLD_KEYS.includes(w)?w:'k4'}
 function bgmSync(){
-  const v=location.hash.slice(1),story=!$('#story').hidden,fight=(v==='quiz'&&sess&&!$('#qplay').hidden)||(v==='friends'&&FR.play&&!FR.play.done);
-  SND.bgm(story?'story':fight?'battle':'field')}
+  const v=location.hash.slice(1),story=!$('#story').hidden,w=bgmWorld(),
+    qf=v==='quiz'&&sess&&!$('#qplay').hidden&&!sess.ended,ff=v==='friends'&&FR.play&&!FR.play.done;
+  SND.bgm(story?'story':ff?'boss:'+w:qf?((sess.stage&&sess.stage.boss)?'boss:':'battle:')+w:'field:'+w)}
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
