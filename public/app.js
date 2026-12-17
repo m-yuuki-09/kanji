@@ -123,8 +123,9 @@ const PETS={
 const EVO=[0,7,30],FOOD=10;
 const HLV=[1,8,20,40],HK={m:[.838,.943,.997,1],f:[.788,.888,.967,1]},HN=['ちいさな冒険者','見習い冒険者','若き冒険者','一人前の冒険者'];
 const heroStage=()=>{const l=questLv().lv;return l>=HLV[3]?3:l>=HLV[2]?2:l>=HLV[1]?1:0};
-const heroImg=(h,sk,st)=>sk?`/quest/skin/${h==='f'?'f':'m'}${sk}.webp`:`/quest/hero/${h==='f'?'f':'m'}${(st||0)+1}.webp`,heroOf=p=>heroImg(p&&p.hero,p&&p.skin,heroStage()),
-heroH=(base,p,st)=>Math.round(base*((p&&p.skin)?1:HK[p&&p.hero==='f'?'f':'m'][st==null?heroStage():st])),petImg=(k,i)=>`/quest/${k}${i}.webp`;
+const SKH={"1":{"f":[0.863,0.959,0.997,1.0],"m":[0.843,0.948,0.993,1.0]},"2":{"m":[0.924,0.965,0.994,1.0],"f":[0.805,0.912,0.989,1.0]},"3":{"m":[0.901,0.975,1.0,1.0],"f":[0.936,0.967,0.996,1.0]},"4":{"f":[0.817,0.902,0.983,1.0],"m":[0.794,0.892,0.971,1.0]}};
+const heroImg=(h,sk,st)=>sk?`/quest/skin/${h==='f'?'f':'m'}${sk}_${(st==null?heroStage():st)+1}.webp`:`/quest/hero/${h==='f'?'f':'m'}${(st||0)+1}.webp`,heroOf=p=>heroImg(p&&p.hero,p&&p.skin,heroStage()),
+heroH=(base,p,st)=>Math.round(base*((p&&p.skin)?SKH[p.skin][p.hero==='f'?'f':'m'][st==null?heroStage():st]:HK[p&&p.hero==='f'?'f':'m'][st==null?heroStage():st])),petImg=(k,i)=>`/quest/${k}${i}.webp`;
 const petStage=b=>b>=30?2:b>=7?1:0;
 const coinsLeft=()=>Object.values(S.ok).reduce((a,b)=>a+b,0)+((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)||0);
 function satNow(){const p=S.pf;if(!p)return 0;const d=Math.max(0,Math.round((new Date(today())-new Date(p.satDay||today()))/864e5));return Math.max(0,(p.sat==null?5:p.sat)-d)}
@@ -212,12 +213,10 @@ $('#onb').addEventListener('click',e=>{
 /* ========= ショップ（主人公のスキン） ========= */
 const SKINS=[
  {id:0,n:'はじめの服',d:'冒険をはじめたときの服。学ぶほど、からだも大きく成長する',c:0},
- {id:1,n:'旅立ちのマント',d:'赤いマントの身軽な旅装束',c:100},
- {id:2,n:'聖職者のローブ',d:'金の鎖をあしらった白と紺のローブ',c:200},
- {id:3,n:'黒鉄の騎士',d:'毛皮の肩当てと黒鉄のよろい',c:300},
- {id:4,n:'星詠みの魔導士',d:'星の紋章をまとう青いローブ',c:300},
- {id:5,n:'森の狩人',d:'矢筒を背負った緑の外套',c:250},
- {id:6,n:'天翼の聖騎士',d:'白い翼をまとう伝説の聖鎧',c:800}
+ {id:1,n:'白金のローブ',d:'金の鎖をあしらった白と紺のローブ',c:150},
+ {id:2,n:'森の狩人',d:'矢筒を背負った緑の外套。成長すると毛皮と翼飾りがつく',c:250},
+ {id:3,n:'星詠みの魔導士',d:'星の紋章をまとう青いローブ',c:300},
+ {id:4,n:'聖騎士',d:'十字の紋章の白い騎士装束。成長するとよろいをまとう',c:500}
 ];
 let shopSel=null;
 const owns=id=>id===0||!!(S.pf&&(S.pf.own||[]).includes(id));
@@ -235,7 +234,7 @@ function renderShop(){
     <div id="shopmsg" class="sm" style="min-height:1.4em;margin-top:6px;color:var(--acc)"></div></div>
   <h3 style="margin:18px 0 6px">スキン</h3>
   <div class="skins">${SKINS.map(x=>{const o=owns(x.id);return `<button class="skin${x.id===shopSel?' sel':''}" data-sk="${x.id}" aria-pressed="${x.id===shopSel}"><span class="skimg"><img src="${heroImg(p.hero,x.id,heroStage())}" alt="" loading="lazy" style="height:${heroH(120,{hero:p.hero,skin:x.id})}px"></span><b>${esc(x.n)}</b><small>${x.id===cur?'装備中':o?'所持':'🪙'+x.c}</small></button>`}).join('')}</div>
-  <p class="sm mut">主人公の性別にあわせた見た目になる。性別は相棒タブで変えられる。</p>`;
+  <p class="sm mut">主人公の性別と、いまの成長（Lv.${questLv().lv}）にあわせた見た目になる。性別は相棒タブで変えられる。</p>`;
 }
 $('#v-shop').addEventListener('click',e=>{
   const p=S.pf;if(!p)return;
@@ -730,6 +729,7 @@ $('#synccard').addEventListener('click',async e=>{
   try{sid=c;localStorage.setItem(SIDKEY,sid);await pull();msg.textContent='引き継いだ。'}
   catch(err){msg.textContent='読み込めなかった。'}
 });
+if(S.pf){if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{
