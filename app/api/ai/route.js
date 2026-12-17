@@ -31,7 +31,43 @@ function prompt(kind, p) {
 正しい書き方：${cut(p.m, 100)}
 答案：${ans}`;
   }
+  if (kind === 'plan') {
+    return `あなたは漢字検定（4級〜1級）の受検生につく家庭教師です。次の学習状況を読んで、今日の「ひとこと診断」と「今日やること」を作ってください。
+次の形式のプレーンテキストだけで答える（Markdown記号は使わない）：
+診断：（いまの状況と、いちばんの課題を1〜2文）
+今日やること：
+①（具体的に。40字以内）
+②（40字以内）
+③（40字以内）
+ひとこと：（励ましを1文）
+・全体で300字以内。アプリの機能（マップ、一問一答、書き取り、暗記カード、模擬試験、弱点分析）の名前を使って、次の行動が分かるようにする
+・データが少ないときは、まず取り組みやすいことを勧める
+
+【学習状況】
+${cut(p.c, 1500)}`;
+  }
+  if (kind === 'quiz') {
+    return `あなたは漢字検定の問題づくりの先生です。受検生の学習用に、オリジナルの4択問題を1問つくってください。
+・級：${cut(p.k, 10)}　分野：${cut(p.u, 20)}
+・過去問や市販の問題集の問題は使わない。確実に正しいと言える語・読み・書き方だけを使う
+・選択肢は4つ。まぎらわしい誤答にする（読みの問題では、別の読みとして成り立つ語を誤答にしない。正解は1つだけ）
+・解説は100字以内で、覚え方を1つ入れる
+・次のJSONだけを出力する（前後に文章やコードブロック記号を書かない）：
+{"q":"問題文","c":["選択肢1","選択肢2","選択肢3","選択肢4"],"a":正解の番号(0〜3の整数),"e":"解説"}
+・すでに出した問題と重ならないようにする：${cut(Array.isArray(p.avoid) ? p.avoid.slice(-6).map((x) => cut(x, 40)).join(' / ') : '', 300)}`;
+  }
   return null;
+}
+
+function parseQuiz(t) {
+  try {
+    const a = t.indexOf('{'), b = t.lastIndexOf('}');
+    const o = JSON.parse(t.slice(a, b + 1));
+    const c = Array.isArray(o.c) ? o.c.map((x) => cut(x, 30).trim()) : [];
+    if (typeof o.q !== 'string' || c.length !== 4 || c.some((x) => !x) || new Set(c).size !== 4) return null;
+    if (!Number.isInteger(o.a) || o.a < 0 || o.a > 3) return null;
+    return { q: cut(o.q, 200), c, a: o.a, e: cut(o.e, 300) };
+  } catch { return null; }
 }
 
 const TUTOR_SYS = `あなたは漢字検定（4級〜1級）の受検生につく、やさしく頼れる家庭教師です。
@@ -41,9 +77,11 @@ const TUTOR_SYS = `あなたは漢字検定（4級〜1級）の受検生につ�
 ・自信がない点は「辞書や公式の資料で確認」と書く。級の配当漢字などの公式情報は、日本漢字能力検定協会の発表を確認するよう伝える
 ・漢検の過去問題をそのまま書き出すことはしない
 ・漢字の勉強と関係のない依頼には、ひとこと断って勉強の話にもどす
-・励ましは短く。学習状況を見て、次にやることを1つ示す`;
+・励ましは短く。学習状況を見て、次にやることを1つ示す
+・写真が添えられたときは、写っている漢字・問題・手書きの字を読み取って答える。読み取れない部分は、読み取れないと正直に言う。手書きの字は、字形（とめ・はね・はらい・画数）のよい点と直す点を伝える`;
 
 function tutorMessages(p) {
+  const img = typeof p.img === 'string' && p.img.length <= 900000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(p.img) ? p.img : null;
   const src = Array.isArray(p.m) ? p.m.slice(-12) : [];
   const out = [];
   for (const x of src) {
@@ -55,6 +93,11 @@ function tutorMessages(p) {
   }
   while (out.length && out[0].role !== 'user') out.shift();
   if (!out.length || out[out.length - 1].role !== 'user') return null;
+  if (img) {
+    const last = out[out.length - 1], m = /^data:(image\/[a-z]+);base64,(.*)$/.exec(img);
+    last.content = [{ type: 'image', source: { type: 'base64', media_type: m[1], data: m[2] } }, { type: 'text', text: last.content }];
+    out.hasImage = true;
+  }
   return out;
 }
 
@@ -82,6 +125,8 @@ export async function POST(req) {
   if (h > PER_HOUR || d > PER_DAY) return Response.json({ error: '使いすぎ。少し時間をおいてからもう一度。' }, { status: 429 });
 
   const model = kind === 'grade' ? (process.env.AI_MODEL_GRADE || 'claude-sonnet-5-5')
+    : kind === 'quiz' ? (process.env.AI_MODEL_QUIZ || 'claude-sonnet-5-5')
+    : tutor && messages.hasImage ? (process.env.AI_MODEL_TUTOR_IMG || 'claude-sonnet-5-5')
     : tutor ? (process.env.AI_MODEL_TUTOR || 'claude-haiku-5-5')
     : (process.env.AI_MODEL_EXPLAIN || 'claude-haiku-5-5');
   const payload = tutor
@@ -95,5 +140,9 @@ export async function POST(req) {
   if (!r.ok) return Response.json({ error: 'AIの応答を取得できませんでした。' }, { status: 502 });
   const j = await r.json();
   const out = (j.content || []).filter((c) => c.type === 'text').map((c) => c.text).join('');
+  if (kind === 'quiz') {
+    const quiz = parseQuiz(out);
+    return quiz ? Response.json({ quiz }) : Response.json({ error: '問題をうまく作れなかった。もう一度ためしてね。' }, { status: 502 });
+  }
   return Response.json({ text: out });
 }

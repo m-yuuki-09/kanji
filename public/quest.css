@@ -299,3 +299,13 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 
 .plaque{margin:8px 0 2px;text-align:center;font-size:13px;color:#f6b552}
 #toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:70;background:#221c17;border:2px solid #e8912a;border-radius:8px;padding:10px 18px;text-align:center;font-size:14px;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.6);transition:transform .35s;max-width:90%}#toast.on{transform:translate(-50%,0)}
+
+.tacts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.tacts button{min-height:44px;font-size:14px;font-weight:700}
+.tpre{display:flex;align-items:center;gap:10px;margin:6px 0}.tpre img{height:64px;border-radius:8px;border:2px solid #e8912a}
+.tplan{border-left:4px solid #e8912a}
+.tqz{flex:1;min-width:0;padding:10px 12px;background:#2a2118;border:1px solid #6b4a22;border-radius:10px}
+.tqh{font-size:12px;color:#e8c27a;margin-bottom:4px}.tqq,.tqr p{border:0!important}.tqq{margin:0 0 8px!important;padding:0!important;background:none!important;font-size:17px!important;font-weight:700}
+.tqc{display:block;width:100%;text-align:left;margin:5px 0;min-height:44px}
+.tqc.ok{border-color:var(--ok)!important;background:rgba(80,180,100,.2)}.tqc.ng{border-color:var(--ng)!important;background:rgba(220,70,70,.2)}
+.tqr{margin-top:8px}.tqr p{margin:4px 0 8px!important;padding:0!important;background:none!important;font-size:14px!important}
