@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>行政書士クエスト</title>
+<title>漢字クエスト</title>
 <meta name="theme-color" content="#120f0c">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="行政書士クエスト">
+<meta name="apple-mobile-web-app-title" content="漢字クエスト">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -46,9 +46,9 @@ body:not([data-view=home]) header{padding-bottom:12px}
 </style>
 <header><div class="wrap">
   <div class="top">
-    <div><h1><span class="logo" aria-hidden="true">行</span>行政書士クエスト</h1><div id="sync">読み込み中…</div></div>
+    <div><h1><span class="logo" aria-hidden="true">漢</span>漢字クエスト</h1><div id="sync">読み込み中…</div></div>
   </div>
-  <div class="cd"><div class="cdl">本試験まであと</div><div class="num" id="days">—</div><span class="cdd">2027年11月14日（日）</span><small class="cdn">※例年11月第2日曜。正式日程は試験研究センターの発表で確認</small></div>
+  <div class="cd"><div class="cdl">受検日まであと</div><div class="num" id="days">—</div><span class="cdd">下の「今日の目標」で受検日を決められる</span></div>
 </div></header>
 
 <style>
@@ -82,7 +82,7 @@ nav.tabs a[aria-current]{color:var(--acc)}
 <main class="wrap">
 
 <section class="view" id="v-home">
-  <div class="qonly qbanner"><img src="/quest/title.webp" alt="行政書士 〜合格の塔〜" width="760" height="776"></div>
+  <div class="qonly qtitle"><b>漢字クエスト</b><span>〜 合格の塔 〜</span><small>4級から1級まで、読み・書き取り・四字熟語を冒険しながら</small></div>
   <div class="qonly qstat" id="qstat"></div>
   <div class="qonly card qtower" id="qtower"></div>
   <div class="qonly qparty" id="qparty"></div>
@@ -105,23 +105,25 @@ nav.tabs a[aria-current]{color:var(--acc)}
   </div>
   <h2>理解度の内訳</h2>
   <div class="card" id="overall"></div>
-  <h2>科目別</h2>
-  <p class="mut sm" style="margin-top:-6px">配点が大きい行政法・民法で全体の6割強。ここを優先する。</p>
+  <h2>級別</h2>
+  <p class="mut sm" style="margin-top:-6px">合格の目安は、4級〜準2級が約70%、2級以上が約80%（協会の公表）。</p>
   <div class="card" id="subj"></div>
-  <h2>1年のロードマップ</h2>
+  <h2>級ごとの進め方</h2>
   <div id="road"></div>
+  <h2>受検日</h2>
+  <div class="card soft"><label class="sm" style="display:flex;gap:10px;align-items:center">受検日<input type="date" id="examd" aria-label="受検日" style="flex:1;min-height:42px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)"></label><div class="sm mut" style="margin-top:6px">決めると、ホームに「受検日まであと◯日」が出る。日程は日本漢字能力検定協会の発表で確認してください。</div></div>
   <div id="synccard"></div>
 </section>
 
 <section class="view" id="v-learn">
   <h2>入門講義</h2>
-  <p class="mut">まったくの初学者向け。最初にここを順に読んでから、一問一答に進む。</p>
+  <p class="mut">漢検のしくみと、勉強のコツ。最初にここを読んでから、一問一答に進む。</p>
   <div id="lessons"></div>
 </section>
 
 <section class="view" id="v-quiz">
   <div id="qmenu">
-    <h2>一問一答（○×）</h2>
+    <h2>一問一答（4択）</h2>
     <p class="mut sm" style="margin-top:-6px">正解すると出題間隔が 1→3→7→14→30→60日 と伸びる。間違えると翌日にまた出る。</p>
     <div class="chips" id="qchips"></div>
     <div id="qunits"></div>
@@ -157,8 +159,8 @@ nav.tabs a[aria-current]{color:var(--acc)}
 
 <section class="view" id="v-write">
   <div id="wmenu">
-    <h2>記述式（40字）</h2>
-    <p class="mut sm" style="margin-top:-6px">本試験は1問20点×3問。問われたことに、決まった用語で、40字前後で答える練習。</p>
+    <h2>書き取り</h2>
+    <p class="mut sm" style="margin-top:-6px">文のカタカナを漢字で書く練習。入力して答え合わせをする。</p>
     <div id="wlist"></div>
   </div>
   <div id="wplay" hidden></div>
@@ -257,8 +259,6 @@ mark{background:color-mix(in srgb,var(--acc) 18%,transparent);color:inherit;padd
 #subj .srow:first-child{margin-top:0}#subj .srow:last-child{margin-bottom:0} 
 </style>
 <script src="/data.js" defer></script>
-<script src="/data-more.js" defer></script>
-<script src="/data-extra.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

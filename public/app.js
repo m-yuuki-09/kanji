@@ -1,4 +1,4 @@
-/* 行政書士クエスト — 画面とロジック（データは data*.js） */
+/* 漢字クエスト — 画面とロジック（データは data*.js） */
 const KEY='gyosei-navi-v1',SIDKEY='gyosei-sync-id';
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>fmt(new Date());
@@ -6,6 +6,7 @@ const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return fmt(new Date(
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const $=s=>document.querySelector(s);
 const INT=[0,1,3,7,14,30,60];
+const daysLeft=()=>{if(!S.exam)return null;const e=new Date(S.exam+'T00:00:00');return isNaN(e)?null:Math.max(0,Math.ceil((e-new Date(new Date().toDateString()))/864e5))};
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 const len=s=>[...s.replace(/\s/g,'')].length;
 const IC={map:'<path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20z"/><path d="M9 4v13.5M15 6.5V20"/>',
@@ -24,6 +25,7 @@ document.querySelectorAll('#tabs a').forEach(a=>{const k=a.getAttribute('href').
 /* ========= 状態 ========= */
 let S={it:{},mins:{},cnt:{},ok:{},goal:30,gt:0,mock:[],pf:null,mp:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.it)S=Object.assign(S,r)}catch(e){}
+if(S.ver!==2){S.ver=2;S.mock=[];S.it={};S.mp={}}
 let ft=null,canPush=false,aiOn=false,sid=null;
 try{sid=localStorage.getItem(SIDKEY)}catch(e){}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -53,16 +55,14 @@ const legend=c=>`<div class="lgs">${ST.map(k=>`<span class="lg"><i style="backgr
 const ALLITEMS=()=>[...Q,...CL,...N];
 
 /* ========= ホーム ========= */
-function curPhase(){const d=new Date(),v=d.getFullYear()*12+d.getMonth()+1;
-  let i=PH.findIndex(p=>v>=p.f[0]*12+p.f[1]&&v<=p.t[0]*12+p.t[1]);
-  if(i<0)i=v<PH[0].f[0]*12+PH[0].f[1]?0:PH.length-1;return i}
+function curPhase(){const a=curArea();return Math.min(PH.length-1,Math.max(0,AREAS.findIndex(x=>x.k===a.k)))}
 function streak(){let n=0,d=today();if(!(S.cnt[d]||S.mins[d]))d=addDays(d,-1);
   while(S.cnt[d]||S.mins[d]){n++;d=addDays(d,-1)}return n}
 function renderHome(){
-  const days=Math.max(0,Math.ceil((EXAM-new Date(new Date().toDateString()))/864e5));
-  $('#days').textContent=days;
+  const days=daysLeft();
+  $('#days').textContent=days===null?'—':days;const ex=$('#examd');if(ex&&ex.value!==(S.exam||''))ex.value=S.exam||'';
   const pi=curPhase(),p=PH[pi];
-  $('#phase').innerHTML=`<div class="mut sm">いまの時期</div><h3 style="font-size:22px;margin:2px 0 6px">${esc(p.n)}：${esc(p.focus)}</h3>
+  $('#phase').innerHTML=`<div class="mut sm">いまのステージ</div><h3 style="font-size:22px;margin:2px 0 6px">${esc(p.n)}：${esc(p.focus)}</h3>
   <ul style="margin:6px 0 4px;padding-left:1.2em">${p.tk.map(t=>`<li>${esc(t)}</li>`).join('')}</ul>`;
   /* 今日の目標 */
   const done=S.cnt[today()]||0,goal=S.goal||30;
@@ -72,7 +72,7 @@ function renderHome(){
     <div class="bar" style="margin-bottom:12px"><i style="width:${Math.min(100,done/goal*100)}%"></i></div>
     <button class="btn" id="goauto" style="width:100%;min-height:52px;font-size:17px">おまかせ出題で始める</button>`;
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
-  $('#quick').innerHTML=[['map','ワールドマップ',`ダンジョン ${stages().length}か所・敵ごとの固定問題`,0],['quiz','一問一答',`○× ${Q.length}問`,dq],['cards','暗記カード',`空欄・数値 ${CL.length+N.length}枚`,dc],['write','記述式',`40字 ${W.length}問`,0],['learn','入門講義',`全${L.length}講`,0],['mock','模擬試験','5肢択一 20問・60分から',0],['tutor','AI家庭教師','わからないことを質問できる',0],['shop','ショップ',`🪙${coinsLeft()} ・ 主人公の着せかえ`,0],['pet','相棒の育成',`🪙${coinsLeft()} ・ ごはんをあげよう`,sat0()]]
+  $('#quick').innerHTML=[['map','ワールドマップ',`ダンジョン ${stages().length}か所・敵ごとの固定問題`,0],['quiz','一問一答',`4択 ${Q.length}問`,dq],['cards','暗記カード',`四字熟語・熟字訓 ${CL.length+N.length}枚`,dc],['write','書き取り',`${W.length}問`,0],['learn','入門講義',`全${L.length}講`,0],['mock','模擬試験','級ごとに20問・40問',0],['tutor','AI家庭教師','わからないことを質問できる',0],['shop','ショップ',`🪙${coinsLeft()} ・ 主人公の着せかえ`,0],['pet','相棒の育成',`🪙${coinsLeft()} ・ ごはんをあげよう`,sat0()]]
     .map(([k,t,sub,d])=>`<a href="#${k}"><span class="ic">${svg(k)}</span><span class="tx"><b>${t}</b><small>${sub}</small></span>${d?`<span class="badge">復習 ${d}</span>`:''}</a>`).join('');
   renderQuest();
   const due=ALLITEMS().filter(x=>isDue(x[0])).length;
@@ -89,13 +89,13 @@ function renderHome(){
   $('#hbar').style.width=Math.min(100,h/GOAL_H*100)+'%';
   /* 内訳 */
   const all=ALLITEMS(),c=counts(all);
-  $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：○×${Q.length}問・空欄補充${CL.length}問・数値カード${N.length}枚・記述式${W.length}問</div>`;
+  $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：4択${Q.length}問・四字熟語${CL.length}問・熟字訓カード${N.length}枚・書き取り${W.length}問</div>`;
   $('#subj').innerHTML=Object.keys(SUB).map(k=>{
     const items=all.filter(x=>x[1]===k),cc=counts(items),qs=Q.filter(q=>q[1]===k);let r=0,w=0;
     qs.forEach(q=>{const it=S.it[q[0]];if(it){r+=it.r;w+=it.w}});
     const acc=r+w?Math.round(r/(r+w)*100)+'%':'未着手';
-    return `<div class="srow"><div class="row"><b>${SUB[k]} <span class="mut sm">${PTS[k]}点</span></b><span class="sm mut">${items.length}問・正答率 ${acc}</span></div>${stk(cc)}</div>`}).join('');
-  $('#road').innerHTML=PH.map((p,i)=>`<div class="step${i===pi?' now':''}"><div class="m">${p.f[1]}月${p.f[1]===p.t[1]&&p.f[0]===p.t[0]?'':'〜'+p.t[1]+'月'}<br><span class="mut sm">月${p.h}h</span></div><div><b>${esc(p.n)}</b><div class="sm">${esc(p.focus)}</div></div></div>`).join('');
+    return `<div class="srow"><div class="row"><b>${SUB[k]} <span class="mut sm">合格の目安 ${PTS[k]}%</span></b><span class="sm mut">${items.length}問・正答率 ${acc}</span></div>${stk(cc)}</div>`}).join('');
+  $('#road').innerHTML=PH.map((p,i)=>`<div class="step${i===pi?' now':''}"><div class="m">${i+1}F<br><span class="mut sm">目安${p.h}h</span></div><div><b>${esc(p.n)}</b><div class="sm">${esc(p.focus)}</div></div></div>`).join('');
   renderSyncCard();
   checkEvo();
 }
@@ -283,26 +283,26 @@ const TKEY='gyosei-tutor';
 let TUT=[],tutBusy=false,tutDraft='';
 try{TUT=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){}
 const tSave=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TUT.slice(-30)))}catch(e){}};
-const TSUG=['今日はなにを勉強すればいい？','行政法の全体像をざっくり教えて','苦手な科目の克服法は？','記述式で点をとるコツは？'];
+const TSUG=['今日はなにを勉強すればいい？','部首の覚え方を教えて','同音異字の使い分けのコツは？','四字熟語を覚えるコツは？'];
 function tutCtx(){
-  const days=Math.max(0,Math.ceil((EXAM-new Date(new Date().toDateString()))/864e5));
+  const days=daysLeft();
   const sub=Object.keys(SUB).map(k=>{let r=0,w=0,n=0;Q.forEach(q=>{if(q[1]!==k)return;const it=S.it[q[0]];if(it){n++;r+=it.r;w+=it.w}});
     return `${SUB[k]}：${n}/${Q.filter(q=>q[1]===k).length}問に着手・正答率${r+w?Math.round(r/(r+w)*100)+'%':'—'}`}).join('\n');
-  const wrong=Q.filter(q=>S.it[q[0]]&&S.it[q[0]].b===0).sort((a,b)=>S.it[b[0]].t-S.it[a[0]].t).slice(0,5).map(q=>`・${q[3]}（答え${q[4]?'○':'×'}）`).join('\n');
+  const wrong=Q.filter(q=>S.it[q[0]]&&S.it[q[0]].b===0).sort((a,b)=>S.it[b[0]].t-S.it[a[0]].t).slice(0,5).map(q=>`・${q[3]}（答え：${q[7][q[4]]}）`).join('\n');
   const tm=Object.values(S.mins).reduce((a,b)=>a+b,0);
-  return `試験まであと${days}日／連続${streak()}日／今日解いた数${S.cnt[today()]||0}問／復習待ち${ALLITEMS().filter(x=>isDue(x[0])).length}問／累計学習${(tm/60).toFixed(1)}時間\n${sub}${wrong?'\n最近まちがえた問題：\n'+wrong:''}`;
+  return `${days===null?'受検日は未設定':'受検日まであと'+days+'日'}／連続${streak()}日／今日解いた数${S.cnt[today()]||0}問／復習待ち${ALLITEMS().filter(x=>isDue(x[0])).length}問／累計学習${(tm/60).toFixed(1)}時間\n${sub}${wrong?'\n最近まちがえた問題：\n'+wrong:''}`;
 }
 function renderTutor(){
   const el=$('#v-tutor'),av='/quest/tutor_face.webp';
   const msgs=TUT.map(m=>m.r==='u'?`<div class="tm u"><p>${esc(m.t)}</p></div>`:`<div class="tm a${m.err?' err':''}"><img src="${av}" alt=""><p>${esc(m.t)}</p></div>`).join('');
   el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">AI家庭教師</h2>${TUT.length?'<button id="tclr" class="sm">会話を消す</button>':''}</div>
-  <div class="tcard"><img class="tfig" src="/quest/tutor.webp" alt="AI家庭教師の先生"><div class="tsay"><b>先生</b><p>${TUT.length?'つづけて聞きたいことがあれば、どうぞ。':'やあ！行政書士試験のことなら なんでも聞いてね。わからない問題を そのまま貼ってもいいよ。'}</p></div></div>
+  <div class="tcard"><img class="tfig" src="/quest/tutor.webp" alt="AI家庭教師の先生"><div class="tsay"><b>先生</b><p>${TUT.length?'つづけて聞きたいことがあれば、どうぞ。':'やあ！漢字や漢検のことなら なんでも聞いてね。わからない問題を そのまま貼ってもいいよ。'}</p></div></div>
   <p class="sm mut" style="margin:8px 0 0">法律の用語、問題の理由、勉強の進め方など、なんでも質問できる。あなたの学習状況をふまえて答える。</p>
   ${aiOn?'':'<div class="card soft sm">AI機能は準備中（サーバーの設定待ち）。</div>'}
   <div class="tlog" id="tlog">${msgs}${tutBusy?`<div class="tm a"><img src="${av}" alt=""><p class="mut">考え中…</p></div>`:''}</div>
   ${TUT.length?'':`<div class="chips tsug">${TSUG.map(t=>`<button data-ts="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
   <div class="tin"><textarea id="tq" rows="2" maxlength="800" placeholder="質問を入力" aria-label="家庭教師への質問" ${aiOn?'':'disabled'}>${esc(tutDraft)}</textarea><button class="btn" id="tsend" ${aiOn&&!tutBusy?'':'disabled'}>送信</button></div>
-  <div class="sm mut" style="margin-top:6px">AIの答えはまちがえることがある。大事な点はテキストや条文で確かめよう。</div>`;
+  <div class="sm mut" style="margin-top:6px">AIの答えはまちがえることがある。大事な点は辞書や公式の資料で確かめよう。</div>`;
   const lg=$('#tlog');if(lg&&TUT.length)lg.lastElementChild.scrollIntoView({block:'nearest'});
 }
 async function tutSend(text){
@@ -323,12 +323,12 @@ $('#v-tutor').addEventListener('input',e=>{if(e.target.id==='tq')tutDraft=e.targ
 
 /* ========= ワールドマップ・ダンジョン（敵ごとに固定の問題） ========= */
 const AREAS=[
- {k:'kiso',nm:'知恵の書庫',x:.50,y:.775,bs:['golem','書庫の守護者 ルーンゴーレム']},
- {k:'kenpo',nm:'歯車の港町',x:.80,y:.625,bs:['minotaur','迷宮の戦士 ミノタウロス']},
- {k:'shoho',nm:'紫紺の古城',x:.15,y:.50,bs:['e_pk','紫紺の騎士']},
- {k:'chishiki',nm:'水晶の祭壇',x:.49,y:.40,bs:['e_crys','水晶の守護者']},
- {k:'minpo',nm:'灼熱の城塞',x:.15,y:.245,bs:['e_fd','灼熱の炎竜']},
- {k:'gyosei',nm:'天空の王城',x:.52,y:.115,bs:['e_gk','天空の黄金騎士']},
+ {k:'k4',nm:'知恵の書庫',x:.50,y:.775,bs:['golem','書庫の守護者 ルーンゴーレム']},
+ {k:'k3',nm:'歯車の港町',x:.80,y:.625,bs:['minotaur','迷宮の戦士 ミノタウロス']},
+ {k:'p2',nm:'紫紺の古城',x:.15,y:.50,bs:['e_pk','紫紺の騎士']},
+ {k:'k2',nm:'水晶の祭壇',x:.49,y:.40,bs:['e_crys','水晶の守護者']},
+ {k:'p1',nm:'灼熱の城塞',x:.15,y:.245,bs:['e_fd','灼熱の炎竜']},
+ {k:'k1',nm:'天空の王城',x:.52,y:.115,bs:['e_gk','天空の黄金騎士']},
  {k:'boss',nm:'最終試練',x:.87,y:.195}
 ];
 const EN={5:[['e_ghost','ゴースト']],8:[['e_imp','ファイアインプ']],10:[['e_liz','ゴールデンリザード'],['golem','ルーンゴーレム']],12:[['e_dk','暗黒騎士']],15:[['e_rk','紅蓮の守護騎士']]};
@@ -397,18 +397,18 @@ function stageEnd(){
 }
 
 /* ========= ホームのクエスト画面 ========= */
-const FLOORS=['kiso','kenpo','shoho','chishiki','minpo','gyosei'];
+const FLOORS=['k4','k3','p2','k2','p1','k1'];
 function questLv(){let exp=Object.values(S.ok).reduce((a,b)=>a+b,0)*10+Object.values(S.mins).reduce((a,b)=>a+b,0);
   let lv=1,need=100;while(exp>=need){exp-=need;lv++;need=100+lv*40}return{lv,exp,need}}
 function floorInfo(){return FLOORS.map(k=>{const it=Q.filter(q=>q[1]===k),c=counts(it),got=c.ok+c.perfect;return{k,tot:it.length,got,p:it.length?got/it.length:0}})}
 const sat0=()=>S.pf&&satNow()===0?1:0;
 function renderQuest(){
-  const days=Math.max(0,Math.ceil((EXAM-new Date(new Date().toDateString()))/864e5)),st=streak(),L=questLv();
-  $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv} ・ 試験まであと${days}日</span>`;
+  const days=daysLeft(),st=streak(),L=questLv();
+  $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv} ${days===null?'':' ・ 受検日まであと'+days+'日'}</span>`;
   const F=floorInfo();let cur=F.findIndex(f=>f.p<.6);const boss=cur<0;if(boss)cur=F.length;
   const f=F[Math.min(cur,F.length-1)];
   $('#qtower').innerHTML=`<div class="sm qlab">🏰 合格の塔 ${boss?'最上階':(cur+1)+'F'}：${boss?'塔の守護者':SUB[f.k]}</div>
-    <div class="qmis">${boss?'模擬試験で6割をとって 塔の守護者を倒せ！':`${SUB[f.k]}の○× ${f.tot}問の6割を攻略して 次の階へ進め！`}</div>
+    <div class="qmis">${boss?'模擬試験で合格の目安をとって 塔の守護者を倒せ！':`${SUB[f.k]}の問題 ${f.tot}問の6割を攻略して 次の階へ進め！`}</div>
     <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>
     <div class="row sm mut" style="justify-content:space-between;margin-top:8px"><span>${boss?'すべての階を攻略済み':`${f.got} / ${f.tot}問（${Math.round(f.p*100)}%）`}</span><span>次の階まで 6割</span></div>`;
   const pf=S.pf||{hero:'m',pet:'k',best:0},pst=petStage(pf.best||0);
@@ -482,7 +482,7 @@ function renderQ(){
   const q=sess.list[sess.i];
   el.innerHTML=`${battleHTML()}<div class="sess" style="margin-top:18px"><span class="sm mut">${sess.i+1} / ${sess.list.length}</span><div class="bar"><i style="width:${sess.i/sess.list.length*100}%"></i></div></div>
   <div class="card qcard"><div class="sm mut">${SUB[q[1]]}・${esc(q[2])}</div><p class="q">${esc(q[3])}</p></div>
-  <div class="ox"><button data-a="1" aria-label="正しい">○</button><button data-a="0" aria-label="誤り">×</button></div><div id="qres"></div>
+  <div class="chs">${q[7].map((c,j)=>`<button class="opt" data-a="${j}"><b>${j+1}</b><span>${esc(c)}</span></button>`).join('')}</div><div id="qres"></div>
   <div class="row" style="margin-top:16px"><button id="qback">中断する</button></div>`;
 }
 $('#qplay').addEventListener('click',async e=>{
@@ -490,27 +490,27 @@ $('#qplay').addEventListener('click',async e=>{
   if(e.target.closest('#qagain')){const l=sess.again();if(l.length)startQuiz(l,sess.again);return}
   const a=e.target.closest('[data-a]'),q=sess&&sess.list[sess.i];
   if(a&&sess.ans===null){const ok=+a.dataset.a===q[4];sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok);{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
-    document.querySelectorAll('.ox button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)'});
-    $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは${q[4]?'○':'×'}</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
+    document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)';else if(b===a)b.style.borderColor='var(--ng)'});
+    $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
     $('#qnext').focus();return}
   if(e.target.closest('#qnext')){sess.i++;sess.ans=null;if(sess.stage&&sess.ng>=sess.hearts)sess.over=true;renderQ();return}
   if(e.target.closest('#sretry')){startStage(sess.stage);return}
   if(e.target.closest('#snext')){const nx=stageNext(sess.stage);if(nx)startStage(nx);return}
   if(e.target.closest('#smap')){sess=null;$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}
-  if(e.target.closest('#qtut')){tutDraft=`この問題がよくわかりません。\n「${q[3]}」（答えは${q[4]?'○':'×'}）`;location.hash='#tutor';return}
+  if(e.target.closest('#qtut')){tutDraft=`この問題がよくわかりません。\n「${q[3]}」\n選択肢：${q[7].join('／')}\n答えは「${q[7][q[4]]}」`;location.hash='#tutor';return}
   if(e.target.closest('#qai')){const out=$('#qaiout'),btn=$('#qai');btn.disabled=true;out.className='ai';out.textContent='考え中…';
-    try{out.textContent=await ai('explain',{q:q[3],a:q[4]?'○':'×',n:q[5],r:q[6]})}catch(err){out.textContent=err.message}
+    try{out.textContent=await ai('explain',{q:q[3]+'\n選択肢：'+q[7].join('／'),a:q[7][q[4]],n:q[5],r:q[6]})}catch(err){out.textContent=err.message}
     btn.disabled=false}
 });
 
-/* ========= 暗記（空欄補充・数値カード） ========= */
+/* ========= 暗記（四字熟語・熟字訓） ========= */
 let ctype='cloze',csess=null;
 const CI=()=>ctype==='cloze'?CL:N;
 const nBlank=t=>(t.match(/\{\{/g)||[]).length;
 function renderCMenu(){
-  $('#ctypes').innerHTML=[['cloze','空欄補充'],['num','数値カード']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${ctype===k}">${v}</button>`).join('');
-  $('#chelp').textContent=ctype==='cloze'?'条文の要点の空欄をタップして答えを確認。思い出せたかを自分で判定する。':'行政書士試験で狙われやすい期間・割合・数字。同じく間隔反復で出し直す。';
+  $('#ctypes').innerHTML=[['cloze','四字熟語'],['num','熟字訓']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${ctype===k}">${v}</button>`).join('');
+  $('#chelp').textContent=ctype==='cloze'?'四字熟語の空欄をタップして答えを確認。思い出せたかを自分で判定する。':'読みにくい熟字訓・当て字。間隔反復で出し直す。';
   const P=CI(),due=P.filter(x=>isDue(x[0])),fresh=P.filter(x=>!S.it[x[0]]),weak=P.filter(x=>['redo','unsure'].includes(status(x[0])));
   const M=[['due','今日の復習',due.length],['new','新しいカード',Math.min(10,fresh.length)],['weak','要復習・不安あり',Math.min(20,weak.length)],['all','全部まとめて（20枚）',Math.min(20,P.length)]];
   $('#cmodes').innerHTML=M.map(m=>`<button class="card" style="display:block;width:100%;text-align:left" data-c="${m[0]}" ${m[2]?'':'disabled'}><div class="row" style="justify-content:space-between"><b style="font-size:17px">${m[1]}</b><b style="color:var(--acc);font-size:20px">${m[2]}枚</b></div></button>`).join('');
@@ -544,25 +544,25 @@ $('#cplay').addEventListener('click',e=>{
   const k=e.target.closest('[data-k]');if(k){grade(csess.list[csess.i][0],k.dataset.k==='1');csess.i++;csess.open=false;csess.rev=null;renderC()}
 });
 
-/* ========= 記述式 ========= */
+/* ========= 書き取り ========= */
 function renderWMenu(){$('#wlist').innerHTML=W.map(w=>{const it=S.it[w[0]];return `<button class="card" style="display:block;width:100%;text-align:left" data-w="${w[0]}"><div class="row" style="justify-content:space-between"><span class="sm mut">${SUB[w[1]]}</span><span class="sm mut">${it?'練習 '+(it.r+it.w)+'回':'未練習'}</span></div><div style="margin-top:4px">${esc(w[2])}</div></button>`}).join('')}
 $('#wlist').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b)return;const w=W.find(x=>x[0]===b.dataset.w);
   $('#wmenu').hidden=true;$('#wplay').hidden=false;
-  $('#wplay').innerHTML=`<div class="card qcard"><div class="sm mut">${SUB[w[1]]}・記述式</div><p class="q">${esc(w[2])}</p></div>
-  <label for="wans" class="sm mut">あなたの答え（<span id="wlen">0</span>字／目安40字・45字以内）</label>
+  $('#wplay').innerHTML=`<div class="card qcard"><div class="sm mut">${SUB[w[1]]}・書き取り</div><p class="q">${esc(w[2])}</p></div>
+  <label for="wans" class="sm mut">あなたの答え（<span id="wlen">0</span>字）</label>
   <textarea id="wans" placeholder="ここに書く"></textarea>
   <div class="row" style="margin-top:12px"><button class="btn" id="wgo">採点する</button><button id="wback">一覧に戻る</button></div><div id="wres"></div>`;
   $('#wplay').dataset.id=w[0];$('#wans').focus()});
-$('#wplay').addEventListener('input',e=>{if(e.target.id==='wans'){const n=len(e.target.value);$('#wlen').textContent=n;$('#wlen').style.color=n>45?'var(--ng)':''}});
+$('#wplay').addEventListener('input',e=>{if(e.target.id==='wans'){const n=len(e.target.value);$('#wlen').textContent=n;$('#wlen').style.color=''}});
 $('#wplay').addEventListener('click',async e=>{
   if(e.target.closest('#wback')){$('#wplay').hidden=true;$('#wmenu').hidden=false;renderWMenu();return}
   if(e.target.closest('#wgo')){
     const w=W.find(x=>x[0]===$('#wplay').dataset.id),ans=$('#wans').value.trim();if(!ans){$('#wans').focus();return}
     const hit=w[4].map(alts=>alts.some(a=>ans.includes(a)));const rate=hit.filter(Boolean).length/hit.length;
-    grade(w[0],rate>=0.75&&len(ans)<=45);
-    $('#wres').innerHTML=`<h3 style="margin-top:20px">キーワードチェック</h3><div>${w[4].map((alts,i)=>`<span class="kw ${hit[i]?'y':'n'}">${hit[i]?'✓':'✗'} ${esc(alts[0])}</span>`).join('')}</div>
-    <h3 style="margin-top:16px">模範解答（${len(w[3])}字）</h3><p style="margin:4px 0">${esc(w[3])}</p>
-    ${aiOn?'<div class="row" style="margin-top:12px"><button id="wai">AIに20点満点で採点してもらう</button></div>':''}<div id="waiout"></div>`;
+    grade(w[0],rate>=0.75&&len(ans)<=12);
+    $('#wres').innerHTML=`<h3 style="margin-top:20px">答え合わせ</h3><div>${w[4].map((alts,i)=>`<span class="kw ${hit[i]?'y':'n'}">${hit[i]?'✓':'✗'} ${esc(alts[0])}</span>`).join('')}</div>
+    <h3 style="margin-top:16px">正しい書き方</h3><p style="margin:4px 0">${esc(w[3])}</p>
+    ${aiOn?'<div class="row" style="margin-top:12px"><button id="wai">AIにくわしく見てもらう</button></div>':''}<div id="waiout"></div>`;
     $('#wres').dataset.ans=ans;return}
   if(e.target.closest('#wai')){
     const w=W.find(x=>x[0]===$('#wplay').dataset.id),ans=$('#wres').dataset.ans,out=$('#waiout'),btn=$('#wai');
@@ -571,61 +571,25 @@ $('#wplay').addEventListener('click',async e=>{
     btn.disabled=false}
 });
 
-/* ========= 模擬試験（5肢択一） ========= */
-const MKEY='gyosei-mock-cur',JP='アイウエオ';
+/* ========= 模擬試験（級ごとの4択） ========= */
+const MKEY='gyosei-mock-cur';
 const QM=Object.fromEntries(Q.map(q=>[q[0],q]));
-const MORDER=['kiso','kenpo','gyosei','minpo','shoho','chishiki'];
-const MP=[
- {k:'mini',n:'ミニ模試',q:20,m:60,d:'まずはここから。時間配分の感覚をつかむ',cnt:{kenpo:3,gyosei:8,minpo:5,shoho:2,kiso:1,chishiki:1}},
- {k:'full',n:'本試験ペース',q:40,m:120,d:'本試験の択一式と同じ配分・同じペース（1問3分）',cnt:{kenpo:5,gyosei:18,minpo:9,shoho:3,kiso:2,chishiki:3}}
-];
+const MORDER=['k4','k3','p2','k2','p1','k1'];
+const MP=[{k:'mini',n:'ミニ模試',q:20,m:30,d:'まずはここから。20問・30分'},{k:'full',n:'フル模試',q:40,m:60,d:'その級の問題をすべて解く。40問・60分'}];
 let cur=null,mtick=null;
 try{cur=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
+if(cur&&!cur.v)cur=null;
 const mSave=()=>{try{cur?localStorage.setItem(MKEY,JSON.stringify(cur)):localStorage.removeItem(MKEY)}catch(e){}};
 const fmtT=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function markRedo(id){const it=Object.assign({b:0,r:0,w:0},S.it[id]);it.b=0;it.w++;it.d=addDays(today(),1);it.t=Date.now();S.it[id]=it}
-/* 1問つくる：同じ科目の肢を5つ（組合せは4つ）選ぶ。同じ単元でそろえられるときはそろえる */
-function mkQ(subj,used){
-  const P=Q.filter(q=>q[1]===subj&&!used.has(q[0]));
-  const types=shuffle(['ok','ng','combo','count','ok','ng','combo']);
-  const groups=()=>shuffle([...new Set(P.map(q=>q[2]))]).map(u=>P.filter(q=>q[2]===u)).concat([P]);
-  for(const t of types){
-    const n=t==='combo'?4:5;
-    for(const g of groups()){
-      const T=g.filter(q=>q[4]===1),F=g.filter(q=>q[4]===0);
-      let ks=t==='ok'?[1]:t==='ng'?[4]:t==='combo'?[1,2,3]:[1,2,3,4];
-      ks=shuffle(ks.filter(k=>k<=T.length&&n-k<=F.length));
-      if(!ks.length)continue;
-      const k=ks[0],st=shuffle(shuffle(T).slice(0,k).concat(shuffle(F).slice(0,n-k)));
-      const q={s:subj,t,it:st.map(x=>x[0])};
-      if(t==='ok')q.c=st.findIndex(x=>x[4]===1);
-      else if(t==='ng')q.c=st.findIndex(x=>x[4]===0);
-      else if(t==='count'){q.o=['1個','2個','3個','4個','5個'];q.c=k-1}
-      else{
-        const subs=[];for(let m=1;m<15;m++){const a=[0,1,2,3].filter(i=>m>>i&1);if(a.length<4)subs.push(a)}
-        const right=st.map((x,i)=>x[4]===1?i:-1).filter(i=>i>=0),key=a=>a.join();
-        const others=shuffle(subs.filter(a=>key(a)!==key(right))).slice(0,4);
-        const all=shuffle(others.concat([right]));
-        q.o=all.map(a=>a.map(i=>JP[i]).join('・'));q.c=all.findIndex(a=>key(a)===key(right));
-      }
-      q.it.forEach(id=>used.add(id));return q;
-    }
-  }
-  return null;
+let mkyu='k4';
+function genMock(k,n){
+  return shuffle(Q.filter(q=>q[1]===k)).slice(0,n).map(q=>({s:k,u:q[2],id:q[0],c:q[4],o:q[7]}));
 }
-function genMock(p,sub){
-  const used=new Set(),qs=[];
-  MORDER.forEach(k=>{const n=(p.cnt&&p.cnt[k])||0;for(let i=0;i<n;i++){const q=mkQ(k,used);if(!q)break;qs.push(q)}});
-  /* 文が足りない科目の分は、文が多い科目から補って問題数をそろえる */
-  const want=Object.values(p.cnt||{}).reduce((x,y)=>x+y,0),fill=['gyosei','minpo','kenpo'].filter(k=>p.cnt&&p.cnt[k]);
-  for(let i=0;qs.length<want&&fill.length&&i<30;i++){const q=mkQ(fill[i%fill.length],used);if(q)qs.push(q)}
-  qs.sort((x,y)=>MORDER.indexOf(x.s)-MORDER.indexOf(y.s));
-  return qs;
-}
-function startMock(cfg,cnt){
-  const qs=genMock({cnt});
+function startMock(cfg,k,n){
+  const qs=genMock(k,n);
   if(!qs.length)return;
-  cur={cfg:{n:cfg.n,m:cfg.m},qs,a:qs.map(()=>-1),f:qs.map(()=>0),i:0,start:Date.now(),done:false,ask:false};
+  cur={v:2,cfg:{n:cfg.n,m:cfg.m,k},qs,a:qs.map(()=>-1),f:qs.map(()=>0),i:0,start:Date.now(),done:false,ask:false};
   mSave();runTick();renderMock();window.scrollTo(0,0);
 }
 function runTick(){clearInterval(mtick);mtick=setInterval(()=>{
@@ -637,11 +601,11 @@ function finishMock(){
   if(!cur||cur.done)return;
   cur.done=true;cur.ask=false;cur.end=Math.min(Date.now(),cur.start+cur.cfg.m*60000);
   let ok=0,ans=0;const by={};
-  cur.qs.forEach((q,j)=>{const r=cur.a[j]===q.c;by[q.s]=by[q.s]||[0,0];by[q.s][1]++;if(r){ok++;by[q.s][0]++}if(cur.a[j]>=0)ans++;if(!r)q.it.forEach(markRedo)});
+  cur.qs.forEach((q,j)=>{const r=cur.a[j]===q.c;by[q.u]=by[q.u]||[0,0];by[q.u][1]++;if(r){ok++;by[q.u][0]++}if(cur.a[j]>=0)ans++;if(!r)markRedo(q.id)});
   const k=today();S.cnt[k]=(S.cnt[k]||0)+ans;S.ok[k]=(S.ok[k]||0)+ok;
-  const used=Math.max(1,Math.round((cur.end-cur.start)/60000));
-  cur.res={ok,tot:cur.qs.length,by,used};
-  S.mock.push({t:cur.end,n:cur.cfg.n,ok,tot:cur.qs.length,min:used});S.mock=S.mock.slice(-30);
+  const used=Math.max(1,Math.round((cur.end-cur.start)/60000)),pm=PTS[cur.cfg.k]||70;
+  cur.res={ok,tot:cur.qs.length,by,used,pm};
+  S.mock.push({t:cur.end,n:cur.cfg.n,ok,tot:cur.qs.length,min:used,pm,v:2});S.mock=S.mock.slice(-30);
   persist();mSave();clearInterval(mtick);renderMock();window.scrollTo(0,0);
 }
 function renderMock(){
@@ -651,57 +615,50 @@ function renderMock(){
   if(cur.done)renderMres();else{renderMplay();if(!mtick)runTick()}
 }
 function renderMmenu(){
-  const hist=(S.mock||[]).slice(-5).reverse();
-  const pcts=(S.mock||[]).map(x=>x.ok/x.tot);
-  $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で6割以上とれば撃破。本番と同じ形式で挑め！</div></div></div><h2>模擬試験（5肢択一）</h2>
-  <p class="mut sm" style="margin-top:-6px">本試験と同じ形式で、時間を測って解く。終わると採点と科目別の弱点が出て、間違えた問題の肢は明日の復習に回る。</p>
-  ${MP.map(p=>`<button class="card mpre" data-mp="${p.k}"><div class="row"><b>${p.n}</b><b style="color:var(--acc)">${p.q}問・${p.m}分</b></div><div class="sm mut" style="margin-top:4px">${p.d}</div></button>`).join('')}
-  <h3 style="margin-top:20px">科目別ミニ模試（10問・30分）</h3>
-  <div class="chips">${['kenpo','gyosei','minpo','shoho','chishiki'].map(k=>`<button data-ms="${k}">${SUB[k]}</button>`).join('')}</div>
-  <div class="card soft sm" style="margin-top:14px"><b>出題のしくみ</b><br>一問一答の○×の文を5つ組み合わせて、「正しいもの／誤っているもの／組合せ／個数」の問題を毎回つくる。一問一答で見た文がそのまま出ることがある。得点は問題数で見る目安で、本試験の配点（1問4点・基準点あり）とは別。</div>
-  ${hist.length?`<h2>これまでの成績</h2><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${x.ok} / ${x.tot}　<span style="color:${x.ok/x.tot>=.6?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div>`:''}`;
-}
-const stemOf=t=>t==='ok'?'次の記述のうち、<b>正しいもの</b>はどれか。':t==='ng'?'次の記述のうち、<b>誤っているもの</b>はどれか。':t==='combo'?'次のア〜エの記述のうち、<b>正しいものの組合せ</b>はどれか。':'次のア〜オの記述のうち、<b>正しいものはいくつ</b>あるか。';
-const optsOf=q=>q.t==='ok'||q.t==='ng'?q.it.map(id=>QM[id][3]):q.o;
-function stList(q,showAns){
-  if(q.t==='ok'||q.t==='ng'){if(!showAns)return '';}
-  const lab=q.t==='ok'||q.t==='ng'?j=>j+1:j=>JP[j];
-  return `<ol class="stl">${q.it.map((id,j)=>{const x=QM[id];return `<li><b>${lab(j)}</b><span>${showAns?`<span class="tf ${x[4]?'y':'n'}">${x[4]?'○':'×'}</span>`:''}${esc(x[3])}${showAns?`<span class="ex">${esc(x[5])}（${esc(x[6])}）</span>`:''}</span></li>`}).join('')}</ol>`;
+  const hist=(S.mock||[]).filter(x=>x.v===2).slice(-5).reverse();
+  const pcts=(S.mock||[]).filter(x=>x.v===2).map(x=>x.ok/x.tot);
+  $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で合格の目安をとれば撃破。本番を意識して挑め！</div></div></div><h2>模擬試験（4択）</h2>
+  <p class="mut sm" style="margin-top:-6px">級を選んで、時間を測って解く。終わると採点と分野ごとの弱点が出て、間違えた問題は明日の復習に回る。</p>
+  <div class="chips" id="mchips">${MORDER.map(k=>`<button data-mk="${k}" aria-pressed="${mkyu===k}">${SUB[k]}</button>`).join('')}</div>
+  ${MP.map(p=>`<button class="card mpre" data-mp="${p.k}"><div class="row"><b>${SUB[mkyu]} ${p.n}</b><b style="color:var(--acc)">${p.q}問・${p.m}分</b></div><div class="sm mut" style="margin-top:4px">${p.d}（合格の目安 ${PTS[mkyu]}%）</div></button>`).join('')}
+  <div class="card soft sm" style="margin-top:14px"><b>出題のしくみ</b><br>このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div>
+  ${hist.length?`<h2>これまでの成績</h2><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${x.ok} / ${x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div>`:''}`;
 }
 function renderMplay(){
   const q=cur.qs[cur.i],n=cur.qs.length,a=cur.a[cur.i],left=cur.cfg.m*60000-(Date.now()-cur.start);
-  const un=cur.a.filter(x=>x<0).length,opts=optsOf(q);
-  $('#mplay').innerHTML=`<div class="mbar"><span class="t${left<5*60000?' low':''}" id="mtime">${fmtT(left)}</span><span class="pg">${cur.cfg.n}　${cur.i+1} / ${n}</span><button class="btn" id="msub">提出</button></div>
+  const un=cur.a.filter(x=>x<0).length,x=QM[q.id];
+  $('#mplay').innerHTML=`<div class="mbar"><span class="t${left<5*60000?' low':''}" id="mtime">${fmtT(left)}</span><span class="pg">${esc(cur.cfg.n)}　${cur.i+1} / ${n}</span><button class="btn" id="msub">提出</button></div>
   ${cur.ask?`<div class="card ask"><b>${un?`まだ ${un}問 が未回答です。`:'すべて回答しました。'}</b><div class="sm mut">提出すると採点される。</div><div class="row" style="margin-top:10px"><button class="btn" id="msub2">提出する</button><button id="mcont">続ける</button></div></div>`:''}
-  <div class="card qcard"><div class="sm mut">問${cur.i+1}・${SUB[q.s]}</div><p class="q" style="font-size:17px;margin-bottom:0">${stemOf(q.t)}</p>${stList(q,false)}</div>
-  <div>${opts.map((o,j)=>`<button class="opt${a===j?' sel':''}" data-o="${j}" aria-pressed="${a===j}"><b>${j+1}</b><span>${esc(o)}</span></button>`).join('')}</div>
+  <div class="card qcard"><div class="sm mut">問${cur.i+1}・${esc(q.u)}</div><p class="q" style="margin-bottom:0">${esc(x[3])}</p></div>
+  <div>${q.o.map((o,j)=>`<button class="opt${a===j?' sel':''}" data-o="${j}" aria-pressed="${a===j}"><b>${j+1}</b><span>${esc(o)}</span></button>`).join('')}</div>
   <div class="mnav"><button id="mprev" ${cur.i?'':'disabled'}>← 前へ</button><button id="mflag" aria-pressed="${!!cur.f[cur.i]}">${cur.f[cur.i]?'★ 見直し中':'☆ 見直す'}</button><button id="mnext" ${cur.i<n-1?'':'disabled'}>次へ →</button></div>
   <div class="qn">${cur.qs.map((_,j)=>`<button data-j="${j}" aria-label="問${j+1}" class="${j===cur.i?'cur':cur.a[j]>=0?'ans':''}${cur.f[j]?' flg':''}">${j+1}</button>`).join('')}</div>
   <div class="sm mut">色が付いた番号は回答済み、黄色の枠は見直しマーク。</div>`;
 }
 function renderMres(){
-  const r=cur.res,pct=Math.round(r.ok/r.tot*100),need=Math.ceil(r.tot*.6),pass=r.ok>=need;
-  const ord=MORDER.filter(k=>r.by[k]);
-  $('#mplay').innerHTML=`<div class="qonly qclear ${pass?'win':'lose'}"><div class="big">${pass?'VICTORY':'DEFEAT'}</div><div class="sm">${pass?'塔の守護者を撃破した！':'塔の守護者に はね返された…'}</div><img src="/quest/dragon.webp" alt="" class="${pass?'down':''}"></div><h2 style="margin-top:18px">${cur.cfg.n}の結果</h2>
+  const r=cur.res,pct=Math.round(r.ok/r.tot*100),pm=r.pm||70,need=Math.ceil(r.tot*pm/100),pass=r.ok>=need;
+  const ord=Object.keys(r.by);
+  $('#mplay').innerHTML=`<div class="qonly qclear ${pass?'win':'lose'}"><div class="big">${pass?'VICTORY':'DEFEAT'}</div><div class="sm">${pass?'塔の守護者を撃破した！':'塔の守護者に はね返された…'}</div><img src="/quest/dragon.webp" alt="" class="${pass?'down':''}"></div><h2 style="margin-top:18px">${esc(cur.cfg.n)}の結果（${SUB[cur.cfg.k]}）</h2>
   <div class="card"><div class="bigscore"><b>${r.ok}</b><span>/ ${r.tot}問</span><em>${pct}%</em></div>
-  <p style="margin:8px 0 0"><b style="color:var(${pass?'--ok':'--ng'})">${pass?'6割に届いた。':`6割まであと${need-r.ok}問。`}</b>　本試験の合格は総得点の6割（180/300点）と、科目ごとの基準点の両方が必要。これは択一だけの目安。</p>
+  <p style="margin:8px 0 0"><b style="color:var(${pass?'--ok':'--ng'})">${pass?`合格の目安（約${pm}%）に届いた。`:`合格の目安（約${pm}%）まであと${need-r.ok}問。`}</b>　本番の検定は記述式で、配点も違う。これは4択の練習用の目安。</p>
   <div class="sm mut" style="margin-top:6px">かかった時間 ${r.used}分 / 制限 ${cur.cfg.m}分</div></div>
-  <h3 style="margin:18px 0 4px">科目別</h3>
-  <div class="card">${ord.map(k=>{const[o,t]=r.by[k],p=Math.round(o/t*100);return `<div class="srow"><div class="row"><b>${SUB[k]}</b><span class="sm mut">${o} / ${t}　${p}%</span></div><div class="bar"><i style="width:${p}%;background:${p>=60?'var(--ok)':'var(--ng)'}"></i></div></div>`}).join('')}</div>
-  <p class="sm mut">間違えた問題と未回答の問題に使われた文は、明日の復習に回した。</p>
+  <h3 style="margin:18px 0 4px">分野別</h3>
+  <div class="card">${ord.map(k=>{const[o,t]=r.by[k],p=Math.round(o/t*100);return `<div class="srow"><div class="row"><b>${esc(k)}</b><span class="sm mut">${o} / ${t}　${p}%</span></div><div class="bar"><i style="width:${p}%;background:${p>=pm?'var(--ok)':'var(--ng)'}"></i></div></div>`}).join('')}</div>
+  <p class="sm mut">間違えた問題と未回答の問題は、明日の復習に回した。</p>
   <h3 style="margin:18px 0 4px">解説</h3>
   <div class="qn">${cur.qs.map((q,j)=>`<button data-rj="${j}" class="${cur.a[j]===q.c?'okq':'ngq'}">${j+1}</button>`).join('')}</div>
-  <div id="mrev">${cur.qs.map((q,j)=>{const ok=cur.a[j]===q.c,o=optsOf(q);
-    return `<details class="card rv" id="rv${j}"${ok?'':' open'}><summary><span class="mk ${ok?'y':'n'}">${ok?'○':'×'}</span><span>問${j+1}<span class="sm2">　${SUB[q.s]}</span></span></summary>
-    <p style="margin:8px 0 0">${stemOf(q.t)}</p>${stList(q,true)}
-    <p style="margin:8px 0 0"><b>正解：${q.c+1}</b>${q.t==='ok'||q.t==='ng'?'':`（${esc(o[q.c])}）`}　<span class="${ok?'v-ok':'v-ng'}"><b>あなたの答え：${cur.a[j]<0?'未回答':cur.a[j]+1}</b></span></p></details>`}).join('')}</div>
+  <div id="mrev">${cur.qs.map((q,j)=>{const ok=cur.a[j]===q.c,x=QM[q.id];
+    return `<details class="card rv" id="rv${j}"${ok?'':' open'}><summary><span class="mk ${ok?'y':'n'}">${ok?'○':'×'}</span><span>問${j+1}<span class="sm2">　${esc(q.u)}</span></span></summary>
+    <p style="margin:8px 0 0;white-space:pre-line">${esc(x[3])}</p>
+    <p style="margin:8px 0 0"><b>正解：${q.c+1}（${esc(q.o[q.c])}）</b>　<span class="${ok?'v-ok':'v-ng'}"><b>あなたの答え：${cur.a[j]<0?'未回答':(cur.a[j]+1)+'（'+esc(q.o[cur.a[j]])+'）'}</b></span></p>
+    <p class="sm mut" style="margin:6px 0 0">${esc(x[5])}</p></details>`}).join('')}</div>
   <div class="row" style="margin-top:18px"><button class="btn" id="mdone">メニューに戻る</button></div>`;
 }
 $('#v-mock').addEventListener('click',e=>{
   const g=id=>e.target.closest(id);
   let b;
-  if(b=g('[data-mp]')){const p=MP.find(x=>x.k===b.dataset.mp);startMock(p,p.cnt);return}
-  if(b=g('[data-ms]')){const k=b.dataset.ms;startMock({n:SUB[k]+' ミニ模試',m:30},{[k]:10});return}
+  if(b=g('[data-mk]')){mkyu=b.dataset.mk;renderMmenu();return}
+  if(b=g('[data-mp]')){const p=MP.find(x=>x.k===b.dataset.mp);startMock({n:SUB[mkyu]+' '+p.n,m:p.m},mkyu,p.q);return}
   if(!cur)return;
   if(cur.done){
     if(g('#mdone')){cur=null;mSave();renderMock();return}
@@ -739,19 +696,24 @@ async function ai(kind,p){
   return v.text;
 }
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
+function prune(){
+  const ids=new Set([...Q,...CL,...N,...W].map(x=>x[0]));for(const k in S.it)if(!ids.has(k))delete S.it[k];
+  const st=new Set(stages().map(x=>x.id));for(const k in (S.mp||{}))if(!st.has(k))delete S.mp[k];
+}
 function merge(o){
   for(const k in (o.it||{})){const a=S.it[k],b=o.it[k];if(!a||(b.t||0)>(a.t||0))S.it[k]=b}
   for(const f of['mins','cnt','ok']){const x=o[f]||{};for(const d in x)S[f][d]=Math.max(S[f][d]||0,x[d]||0)}
   if((o.gt||0)>(S.gt||0)&&o.goal){S.goal=o.goal;S.gt=o.gt}
   if(o.mp){S.mp=S.mp||{};for(const k in o.mp){const a=S.mp[k],b=o.mp[k];if(!a||(b.t||0)>(a.t||0))S.mp[k]=b}}
   if(o.pf&&(!S.pf||(o.pf.t||0)>(S.pf.t||0)))S.pf=o.pf;
-  if(Array.isArray(o.mock)){const m=new Map((S.mock||[]).map(x=>[x.t,x]));o.mock.forEach(x=>{if(x&&x.t)m.set(x.t,x)});S.mock=[...m.values()].sort((a,b)=>a.t-b.t).slice(-30)}
+  if(o.exam&&!S.exam)S.exam=o.exam;
+  if(Array.isArray(o.mock)){const m=new Map((S.mock||[]).map(x=>[x.t,x]));o.mock.forEach(x=>{if(x&&x.t&&x.v===2)m.set(x.t,x)});S.mock=[...m.values()].sort((a,b)=>a.t-b.t).slice(-30)}
 }
 async function pull(){
   const r=await fetch('/api/sync?id='+sid);
   if(!r.ok)throw new Error('sync');
   const v=await r.json();
-  if(v.data)merge(v.data);
+  if(v.data){merge(v.data);prune()}
   canPush=true;saveLocal();await flush();route();
 }
 function renderSyncCard(){
@@ -768,6 +730,8 @@ $('#synccard').addEventListener('click',async e=>{
   try{sid=c;localStorage.setItem(SIDKEY,sid);await pull();msg.textContent='引き継いだ。'}
   catch(err){msg.textContent='読み込めなかった。'}
 });
+prune();saveLocal();
+document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{
   try{
     const c=await (await fetch('/api/config')).json();

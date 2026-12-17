@@ -1,6 +1,6 @@
-const V = 'gyosei-v13';
+const V = 'kanji-v1';
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/app.js', '/quest.css', '/data.js', '/data-more.js', '/data-extra.js', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/app.js', '/quest.css', '/data.js', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== V).map((k) => caches.delete(k)))).then(() => self.clients.claim()));

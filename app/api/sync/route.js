@@ -31,13 +31,14 @@ export async function PUT(req) {
     mins: body && typeof body.mins === 'object' ? body.mins : {},
     cnt: body && typeof body.cnt === 'object' ? body.cnt : {},
     ok: body && typeof body.ok === 'object' ? body.ok : {},
+    exam: typeof (body && body.exam) === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(body.exam) ? body.exam : '',
     goal: Number.isFinite(body && body.goal) ? Math.max(5, Math.min(200, body.goal)) : 30,
     gt: Number.isFinite(body && body.gt) ? body.gt : 0,
     mp: (() => {
       const o = {};
       const src = body && body.mp && typeof body.mp === 'object' ? body.mp : {};
       for (const k of Object.keys(src).slice(0, 200)) {
-        if (!/^[a-z]{2,10}-\d{1,3}$/.test(k)) continue;
+        if (!/^[a-z0-9]{2,10}-\d{1,3}$/.test(k)) continue;
         const v = src[k] || {};
         o[k] = { c: Math.min(9999, Number(v.c) || 0), s: Math.min(3, Number(v.s) || 0), n: Math.min(9999, Number(v.n) || 0), t: Number(v.t) || 0 };
       }

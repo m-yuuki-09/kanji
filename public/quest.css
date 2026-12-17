@@ -225,3 +225,10 @@ nav.tabs a[aria-current] .tabface{border-color:#f2a33a}
 .evimg{display:flex;align-items:flex-end;justify-content:center;height:96px;width:100%}
 .evos.h4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .evos.h4 .ev{padding:8px 2px}.evos.h4 .ev b{font-size:11px}.evos.h4 .ev small,.evos.h4 .ev em{font-size:11px}
+
+.q,.qcard .q{white-space:pre-line}
+.chs .opt{font-size:17px}
+:root[data-skin=quest] .qtitle{margin:14px auto 0;max-width:360px;text-align:center;padding:22px 16px 18px;border:2px solid #7a5a2c;border-radius:8px;background:linear-gradient(#2a2118,#17110c);box-shadow:0 12px 22px rgba(0,0,0,.55)}
+:root[data-skin=quest] .qtitle b{display:block;font-size:38px;letter-spacing:.12em;color:#f6b552;text-shadow:0 2px 0 #5a3a10,0 0 18px rgba(246,181,82,.35);font-family:'Noto Serif JP','Hiragino Mincho ProN',serif}
+:root[data-skin=quest] .qtitle span{display:block;margin-top:6px;font-size:16px;color:#e9d9bd;letter-spacing:.2em}
+:root[data-skin=quest] .qtitle small{display:block;margin-top:10px;font-size:12px;color:#a89880}
