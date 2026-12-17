@@ -168,7 +168,7 @@ function renderOnb(){
   const el=$('#onb');
   if(onbStep===0){
     el.innerHTML=`<div class="onb-in"><div class="ostep"><i class="on"></i><i></i></div>
-    <div class="speech"><img src="${heroImg(onbSel.hero)}" alt=""><div><b>主人公を選ぼう</b><small>合格の塔をのぼる、あなたの分身だよ</small></div></div>
+    <div class="speech"><img src="${heroImg(onbSel.hero)}" alt=""><div><b>主人公を選ぼう。</b><small>合格の塔をのぼる、あなたの分身だよ</small></div></div>
     <div class="hsel">${[['m','男性','落ち着いた学者風の冒険者'],['f','女性','しなやかな魔法の冒険者']].map(([k,n,d])=>`<button class="hc${onbSel.hero===k?' sel':''}" data-oh="${k}"><img src="${heroImg(k)}" alt=""><b>${n}</b><small>${d}</small></button>`).join('')}</div>
     <button class="btn onext" id="onext">この主人公で進む</button></div>`;
   }else{

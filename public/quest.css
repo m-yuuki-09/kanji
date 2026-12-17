@@ -203,3 +203,7 @@
 .tin{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom));display:flex;gap:8px;align-items:flex-end;padding:8px 0;background:var(--bg)}
 .tin textarea{min-height:52px;font-size:16px;flex:1}
 .tin .btn{min-height:52px;min-width:72px}
+/* 主人公選択：キャラを上下にゆらゆら */
+@keyframes qfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+.hc img{animation:qfloat 2.4s ease-in-out infinite}
+.hc:nth-child(2) img{animation-delay:-1.2s}
