@@ -72,11 +72,11 @@ nav.tabs a[aria-current]{color:var(--acc)}
 <nav class="tabs" id="tabs">
   <a href="#home"><b>今</b><span>ホーム</span></a>
   <a href="#map"><b>地</b><span>マップ</span></a>
-  <a href="#cards"><b>暗</b><span>暗記</span></a>
-  <a href="#mock"><b>模</b><span>模試</span></a>
   <a href="#tutor"><b>師</b><span>先生</span></a>
   <a href="#shop"><b>店</b><span>ショップ</span></a>
   <a href="#pet"><b>相</b><span>相棒</span></a>
+  <a href="#friends"><b>友</b><span>フレンド</span></a>
+  <a href="#settings"><b>設</b><span>設定</span></a>
 </nav>
 
 <main class="wrap">
@@ -110,9 +110,6 @@ nav.tabs a[aria-current]{color:var(--acc)}
   <div class="card" id="subj"></div>
   <h2>級ごとの進め方</h2>
   <div id="road"></div>
-  <h2>受検日</h2>
-  <div class="card soft"><label class="sm" style="display:flex;gap:10px;align-items:center">受検日<input type="date" id="examd" aria-label="受検日" style="flex:1;min-height:42px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)"></label><div class="sm mut" style="margin-top:6px">決めると、ホームに「受検日まであと◯日」が出る。日程は日本漢字能力検定協会の発表で確認してください。</div></div>
-  <div id="synccard"></div>
 </section>
 
 <section class="view" id="v-learn">
@@ -157,6 +154,13 @@ nav.tabs a[aria-current]{color:var(--acc)}
 
 <section class="view" id="v-tutor"></section>
 <section class="view" id="v-friends"></section>
+<section class="view" id="v-settings">
+  <h2 style="margin-top:18px">設定</h2>
+  <div id="setmain"></div>
+  <h2>受検日</h2>
+  <div class="card soft"><label class="sm" style="display:flex;gap:10px;align-items:center">受検日<input type="date" id="examd" aria-label="受検日" style="flex:1;min-height:42px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)"></label><div class="sm mut" style="margin-top:6px">決めると、ホームに「受検日まであと◯日」が出る。日程は日本漢字能力検定協会の発表で確認してください。</div></div>
+  <div id="synccard"></div>
+</section>
 
 <section class="view" id="v-write">
   <div id="wmenu">

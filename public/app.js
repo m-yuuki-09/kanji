@@ -18,6 +18,8 @@ quiz:'<circle cx="8" cy="12" r="4.3"/><path d="m14.5 7.7 6 8.6m0-8.6-6 8.6"/>',
 cards:'<rect x="3" y="7" width="13" height="13" rx="2.5"/><path d="M8 4h10.5A2.5 2.5 0 0 1 21 6.5V17"/>',
 write:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>',
 shop:'<path d="M4 9h16l-1.2 10.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>',
+friends:'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c2.9-.4 5.5 1.3 5.5 4.3"/>',
+settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
 tutor:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
 document.querySelectorAll('#tabs a').forEach(a=>{const k=a.getAttribute('href').slice(1);a.insertAdjacentHTML('afterbegin',k==='tutor'?'<img class="tabface" src="/quest/tutor_face.webp" alt="">':svg(k))});
@@ -796,15 +798,25 @@ $('#v-friends').addEventListener('click',async e=>{
   if(g('#frnext')){const P=FR.play;if(P.room.m[P.room.me].n>=P.room.n||P.room.status!=='open')P.done=1;renderFriends();return}
 });
 
+function renderSettings(){
+  const p=S.pf||{},goal=S.goal||30;
+  $('#setmain').innerHTML=`<div class="card"><h3>ニックネーム</h3><input id="setnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="ぼうけんしゃ" aria-label="ニックネーム" style="width:100%;min-height:46px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);color:var(--ink)"><div class="sm mut" style="margin-top:6px">フレンドにも表示される。</div></div>
+  <div class="card"><h3>1日の目標問題数</h3><div class="row" style="gap:10px"><button class="gbtn" data-sg="-5" aria-label="5問減らす">−</button><b style="min-width:3.5em;text-align:center">${goal}問</b><button class="gbtn" data-sg="5" aria-label="5問増やす">＋</button></div></div>`;
+  renderSyncCard();
+  const ex=$('#examd');if(ex&&ex.value!==(S.exam||''))ex.value=S.exam||'';
+}
+$('#v-settings').addEventListener('click',e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings()}});
+$('#v-settings').addEventListener('change',e=>{if(e.target.id==='setnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
+
 /* ========= ルーティング ========= */
-const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends'];
-const tabOf=v=>v==='learn'||v==='write'||v==='friends'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings'];
+const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
   if(v==='home')renderHome();if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
-  if(v==='friends'){renderFriends()}else frStop();
+  if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();
   syncBest();checkEvo();
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
