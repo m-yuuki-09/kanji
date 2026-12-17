@@ -69,6 +69,7 @@ export async function PUT(req) {
             };
           })(),
           co: Array.isArray(body.pf.co) ? body.pf.co.map(String).filter((x) => /^[a-z0-9]{10}$/.test(x)).slice(-30) : [],
+          cv: body.pf.cv ? 1 : 0,
           food: Math.max(0, Math.min(9999, Math.floor(Number(body.pf.food) || 0))),
           fd: body.pf.fd && typeof body.pf.fd === 'object' ? { d: String(body.pf.fd.d || '').slice(0, 10), n: Math.max(0, Math.min(99, Math.floor(Number(body.pf.fd.n) || 0))) } : { d: '', n: 0 },
           lb: body.pf.lb && typeof body.pf.lb === 'object'

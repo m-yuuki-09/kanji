@@ -149,7 +149,10 @@ const SKH={"1":{"f":[0.863,0.959,0.997,1.0],"m":[0.843,0.948,0.993,1.0]},"2":{"m
 const heroImg=(h,sk,st)=>sk?`/quest/skin/${h==='f'?'f':'m'}${sk}_${(st==null?heroStage():st)+1}.webp`:`/quest/hero/${h==='f'?'f':'m'}${(st||0)+1}.webp`,heroOf=p=>heroImg(p&&p.hero,p&&p.skin,heroStage()),
 heroH=(base,p,st)=>Math.round(base*((p&&p.skin)?SKH[p.skin][p.hero==='f'?'f':'m'][st==null?heroStage():st]:HK[p&&p.hero==='f'?'f':'m'][st==null?heroStage():st])),petImg=(k,i)=>`/quest/${k}${i}.webp`;
 const petStage=b=>b>=EVO[2]?2:b>=EVO[1]?1:0;
-const coinsLeft=()=>Object.values(S.ok).reduce((a,b)=>a+b,0)+((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)||0);
+// コインはステージ初クリア（+20）・ログインボーナス・共闘ごほうびで増える。以前の「正解1問=1コイン」分は、一度だけ所持コインに移す
+function coinMig(){const p=S.pf;if(!p||p.cv)return;p.bonus=(p.bonus||0)+Object.values(S.ok).reduce((a,b)=>a+b,0);p.cv=1;p.t=Date.now();saveLocal()}
+const STAGE_COIN=20;
+const coinsLeft=()=>{coinMig();return((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)||0)};
 function satNow(){const p=S.pf;if(!p)return 0;const d=Math.max(0,Math.round((new Date(today())-new Date(p.satDay||today()))/864e5));return Math.max(0,(p.sat==null?5:p.sat)-d)}
 function syncBest(){const p=S.pf;if(!p)return;const s=streak();if(s>(p.best||0)){p.best=s;p.t=Date.now();persist()}}
 const feedLeft=()=>{const p=S.pf,f=(p&&p.fd)||{};return Math.max(0,FEED_MAX-(f.d===today()?f.n||0:0))};
@@ -420,11 +423,11 @@ function startStage(st){
 function stageEnd(){
   const st=sess.stage,win=!sess.over,stars=sess.ng===0?3:sess.ng<=1?2:1,el=$('#qplay');
   let first=false;
-  if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;sess.first=first;persist()}
+  if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;sess.first=first;persist()}
   first=sess.first;const nx=stageNext(st);
   el.innerHTML=`<div class="qonly qclear ${win?'win':'lose'}"><div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
    <div class="sm">${win?`${esc(st.name)}を倒した！`:'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
-   ${win?`<div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3-stars)}</span></div><div class="sm mut">ノーミスで★3</div>${first&&nx?'<div class="sm" style="color:var(--acc)">次の敵が解放された！</div>':''}`
+   ${win?`<div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3-stars)}</span></div><div class="sm mut">ノーミスで★3</div>${first?`<div class="sm" style="color:var(--acc)">🪙 +${STAGE_COIN}</div>`:''}${first&&nx?'<div class="sm" style="color:var(--acc)">次の敵が解放された！</div>':''}`
      :`<div class="sm mut">正解 ${sess.ok}／${sess.list.length}問。同じ問題が同じ順番で出る。間違えた問題は明日の復習にも出る。</div>`}</div>
    <h2 class="qhide">${win?'クリア':'やり直し'}</h2>
    <div class="row" style="margin-top:14px;flex-wrap:wrap">${win?(nx?'<button class="btn" id="snext">次の敵へ</button><button id="sretry">もう一度</button>':'<button class="btn" id="smap">マップへ</button><button id="sretry">もう一度</button>'):'<button class="btn" id="sretry">最初から再挑戦</button>'}${win&&nx?'':''}<button id="smap">マップへ戻る</button></div>`;
@@ -452,7 +455,7 @@ function renderQuest(){
   const done=S.cnt[today()]||0,goal=S.goal||30,due=ALLITEMS().filter(x=>isDue(x[0])).length,mins=S.mins[today()]||0;
   const QS=[[`一問一答を${goal}問解く（${Math.min(done,goal)}/${goal}）`,done>=goal,true],[`復習待ちの敵をすべて倒す（残り${due}）`,due===0],[`30分の修行を記録する（${mins}分）`,mins>=30]];
   $('#qquests').innerHTML=`<div class="row" style="justify-content:space-between"><h3>📜 今日のクエスト</h3><div class="row" style="gap:6px"><button class="gbtn" data-g="-5" aria-label="目標を5問減らす">−</button><button class="gbtn" data-g="5" aria-label="目標を5問増やす">＋</button></div></div>
-    ${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span><span class="rw">🪙+10</span></div>`).join('')}`;
+    ${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span></div>`).join('')}`;
 }
 $('#v-home').addEventListener('click',e=>{
   if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q,20));return}
