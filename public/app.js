@@ -366,7 +366,7 @@ const ESET={
  r4:[['r4c1','黄金トカゲ'],['r4c2','黄金の槍騎士'],['r4c3','黄金竜']],
  r5:[['r5c1','フードゴースト'],['r5c2','紫水晶の結晶体'],['r5c3','結晶の魔導王']]};
 const AREASET={k4:'r4',k3:'r2',p2:'r3',k2:'r5',p1:'r1',k1:'r4'};
-const NW=8,NM=7,QW=2,QMD=3;
+const NW=8,NM=7,QW=8,QMD=10,QB=12;
 let STG=null;
 const sid2=(k,n)=>k+'-'+(100+n);
 function stages(){
@@ -374,14 +374,13 @@ function stages(){
   for(const a of AREAS){if(a.k==='boss')continue;
     const un=[];Q.forEach(q=>{if(q[1]===a.k&&!un.includes(q[2]))un.push(q[2])});
     const items=un.flatMap(u=>Q.filter(q=>q[1]===a.k&&q[2]===u)),E=ESET[AREASET[a.k]];
-    let p=0;
-    for(let n=1;n<=NW+NM+1;n++){
-      const t=n<=NW?0:n<=NW+NM?1:2,c=t===0?QW:t===1?QMD:0;let ids;
-      if(t<2){ids=items.slice(p,p+c);p+=c}
-      else{ids=items.slice(p);const have=new Set(ids.map(q=>q[0]));// ボスは残りの問題＋これまでの総復習で5問
-        for(let j=3;ids.length<5&&j<items.length;j+=8){if(!have.has(items[j][0])){have.add(items[j][0]);ids.push(items[j])}}}
+    const T=NW+NM+1,L=items.length;
+    for(let n=1;n<=T;n++){
+      const t=n<=NW?0:n<=NW+NM?1:2,c=Math.min(L,[QW,QMD,QB][t]);let ids=[];
+      if(t<2){const st=Math.round((n-1)*L/T);for(let j=0;j<c;j++)ids.push(items[(st+j)%L])} // 隣り合う単元をひとまとめにして、ステージごとにずらす
+      else{for(let j=0;j<c;j++)ids.push(items[Math.floor(j*L/c)])} // ボスは全体からまんべんなく
       const boss=t===2;
-      STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,h:boss?3:2,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
+      STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,h:boss?5:t?4:3,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
     }
   }
   return STG;
@@ -402,7 +401,7 @@ function renderMap(){
   let panel='';
   if(sel.k!=='boss'){const p=areaProg(sel);
     panel=`<div class="wpanel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${sel.nm}</h3><span class="tag">${SUB[sel.k]} ・ ${p.done}/${p.ss.length}</span></div>
-    <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
+    <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題（8〜12問）と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
     ${p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
       return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・${x.size}問・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
   el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${nodes}${hero}</div>${panel}`;
