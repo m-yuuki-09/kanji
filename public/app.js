@@ -807,6 +807,35 @@ function renderSettings(){
 $('#v-settings').addEventListener('click',e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings()}});
 $('#v-settings').addEventListener('change',e=>{if(e.target.id==='setnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
 
+/* ========= ストーリー（オープニングムービー） ========= */
+const STORYKEY='kanji-story-seen';
+function storyScenes(){
+  const p=S.pf||{hero:'m',pet:'k'},nm=esc(p.nick||'きみ'),mys=isMys(p),map="url('/quest/map.webp')";
+  return[
+   {bg:map,fx:'brightness(.55)',o:'50% 80%',t:['むかし、世界は「字」の力で守られていた。']},
+   {bg:map,fx:'grayscale(1) brightness(.35)',o:'50% 20%',fg:'/quest/en/r3c3.webp',t:['だが、ある日、「無字の王」が目ざめた。','世界じゅうの字が、ひとつずつ食べられていく。']},
+   {bg:map,fx:'brightness(.5) sepia(.4)',o:'20% 85%',fg:heroImg(p.hero,0,0),fgh:'44%',t:[`はじまりの筆の里に、${nm}がいた。`,'まだ小さな見習い。でも、字をひとつだけ読めた。']},
+   {bg:"url('/quest/tutor.webp')",fx:'brightness(.6)',o:'50% 30%',t:['「字を取り戻せるのは、字を覚えた者だけだ」','銀髪の賢者は、旅立ちの筆をさずけた。']},
+   {bg:map,fx:'brightness(.45)',o:'50% 60%',fg:petImg(mys?'k':p.pet,0),fgcls:mys?'mys':'',t:['そばには、影の姿の「字の精霊」。','学ぶほどに、その正体があらわれる。']},
+   {bg:map,fx:'brightness(.6)',o:'50% 100%',t:['4級の里から、1級の空の宮殿まで。','6つの地で、うばわれた字の欠片をさがせ。']},
+   {bg:map,fx:'grayscale(1) brightness(.3)',o:'85% 20%',fg:'/quest/en/r3c3.webp',t:['そして「漢の頂」で、','無字の王が待っている。']},
+   {bg:map,fx:'brightness(.5)',o:'50% 50%',t:['<span class="ttl">漢字クエスト</span>','さあ、冒険のはじまりだ。'],end:1}];
+}
+let stTimer=null,stI=0,stScenes=[];
+function stClose(){clearTimeout(stTimer);$('#story').hidden=true;$('#story').innerHTML='';try{localStorage.setItem(STORYKEY,'1')}catch(e){}stBtn()}
+function stBtn(){const b=$('#qstory');if(!b)return;let seen=0;try{seen=localStorage.getItem(STORYKEY)}catch(e){}b.classList.toggle('new',!seen)}
+function stShow(i){
+  clearTimeout(stTimer);stI=i;if(i>=stScenes.length){stClose();return}
+  const c=stScenes[i],last=!!c.end;
+  $('#story').innerHTML=`<div class="sc"><div class="bg" style="background-image:${c.bg};filter:${c.fx};--o:${c.o}"></div>${c.fg?`<img class="fg ${c.fgcls||''}" src="${c.fg}" alt=""${c.fgh?` style="max-height:${c.fgh}"`:''}>`:''}<div class="shade"></div>
+   <div class="tx">${c.t.map((l,j)=>`<p style="animation-delay:${.6+j*1.4}s">${l}</p>`).join('')}${last?'<button class="btn go" id="stgo" style="animation:ln .9s 3.4s both">はじめる</button>':''}</div></div>
+   <button class="sk" id="stsk">${last?'とじる':'スキップ'}</button><div class="dots">${stScenes.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`;
+  if(!last)stTimer=setTimeout(()=>stShow(i+1),Math.max(5200,2400+c.t.length*1800));
+}
+function playStory(){stScenes=storyScenes();$('#story').hidden=false;stShow(0)}
+$('#story').addEventListener('click',e=>{if(e.target.closest('#stsk')||e.target.closest('#stgo')){stClose();return}if(stI<stScenes.length-1)stShow(stI+1)});
+$('#qstory').addEventListener('click',playStory);stBtn();
+
 /* ========= ルーティング ========= */
 const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings'];
 const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
