@@ -516,10 +516,11 @@ function renderMap(){
   let seen;try{seen=JSON.parse(localStorage.getItem('kanji-wo')||'null')}catch(e){seen=null}
   const openNow=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)).map(a=>a.k);
   if(!Array.isArray(seen))seen=openNow; // はじめて見る端末では、いま開いている世界を「見た」ことにする
+  const LIT={k4:[.49,.76,.44,.27],k3:[.79,.55,.46,.26],p2:[.24,.50,.50,.29],k2:[.51,.43,.34,.25],p1:[.22,.23,.50,.35],k1:[.50,.09,.52,.22],boss:[.82,.19,.40,.24]}; // 建物ごとの明るくする範囲 [中心x,中心y,幅,高さ]
   const lit=AREAS.filter(a=>a.k==='boss'||areaOpen(a.k));
-  const hole=lit.map(a=>`radial-gradient(circle at ${a.x*100}% ${a.y*100}%,transparent 0,transparent 9cqw,#000 17cqw)`).join(',');
+  const hole=lit.map(a=>`radial-gradient(ellipse ${LIT[a.k][2]*50}% ${LIT[a.k][3]*50}% at ${LIT[a.k][0]*100}% ${LIT[a.k][1]*100}%,transparent 60%,#000 100%)`).join(',');
   const dark=`<i class="wdark" style="${hole?`-webkit-mask-image:${hole};mask-image:${hole}`:''}"></i>`;
-  const fog=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)&&!seen.includes(a.k)).map(a=>`<i class="wfog reveal" style="left:${a.x*100}%;top:${a.y*100}%"></i>`).join('');
+  const fog=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)&&!seen.includes(a.k)).map(a=>`<i class="wfog reveal" style="left:${LIT[a.k][0]*100}%;top:${LIT[a.k][1]*100}%;width:${LIT[a.k][2]*100}%;height:${LIT[a.k][3]*100}%"></i>`).join('');
   try{localStorage.setItem('kanji-wo',JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
   let panel='';
