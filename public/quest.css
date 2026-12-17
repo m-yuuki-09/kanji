@@ -376,7 +376,7 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 :root[data-skin=quest] .wmap{container-type:inline-size}
 :root[data-skin=quest] .wdark{position:absolute;inset:0;pointer-events:none;}
 :root[data-skin=quest] .wfog{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
-  background:radial-gradient(ellipse closest-side,rgba(4,3,9,.9) 0,rgba(4,3,9,.9) 58%,rgba(4,3,9,0) 100%)}
+  background:radial-gradient(ellipse closest-side,rgba(4,3,9,.97) 0,rgba(4,3,9,.97) 58%,rgba(4,3,9,0) 100%)}
 :root[data-skin=quest] .wfog.reveal{animation:wreveal 2.2s .5s ease-out forwards}
 @keyframes wreveal{0%{opacity:1}100%{opacity:0}}
 :root[data-skin=quest] .wn.locked span{color:#8a8279}
