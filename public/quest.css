@@ -233,3 +233,4 @@ nav.tabs a[aria-current] .tabface{border-color:#f2a33a}
 :root[data-skin=quest] .qtitle span{display:block;margin-top:6px;font-size:16px;color:#e9d9bd;letter-spacing:.2em}
 :root[data-skin=quest] .qtitle small{display:block;margin-top:10px;font-size:12px;color:#a89880}
 .lbd .lbf{position:absolute;top:2px;right:2px;font-size:10px;color:#f2a33a}
+img.mys{filter:brightness(0) opacity(.8)!important}

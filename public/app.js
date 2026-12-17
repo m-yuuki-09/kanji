@@ -42,12 +42,32 @@ function setSync(t){$('#sync').textContent=t}
 const ST=[['perfect','完璧'],['ok','覚えた'],['unsure','不安あり'],['redo','要復習'],['new','未学習']];
 function status(id){const it=S.it[id];if(!it)return'new';if(it.b===0)return'redo';if(it.b>=5)return'perfect';if(it.b>=3)return'ok';return'unsure'}
 const isDue=id=>!!S.it[id]&&S.it[id].d<=today();
-function grade(id,ok){
+/* ===== 相棒診断：はじめの10日間の勉強から、3つの力を測って相棒を決める ===== */
+const DX_DAYS=10,QSEC=25;
+let QID=null;
+const axisOf=id=>{QID=QID||Object.fromEntries(Q.map(q=>[q[0],q]));const q=QID[id];if(!q)return'b';const a=AXES.find(x=>x.units.includes(q[2]));return a?a.k:'b'};
+function dxGet(){const p=S.pf;if(!p)return null;if(!p.dx)p.dx={start:today(),days:[],b:[0,0],u:[0,0],f:[0,0],m:[0,0,0,0],done:0,shown:0,sc:[0,0,0]};return p.dx}
+function dxRec(id,ok,sec){const d=dxGet();if(!d||d.done)return;
+  const k=axisOf(id)==='u'?'u':'b';d[k][1]++;if(ok)d[k][0]++;
+  if(sec!=null){d.f[1]++;if(sec<=QSEC)d.f[0]++}
+  const t=today();if(!d.days.includes(t))d.days.push(t);S.pf.t=Date.now()}
+function dxScores(d){const pc=x=>x[1]?x[0]/x[1]*100:0,onT=pc(d.f),mAcc=d.m[1]?d.m[0]/d.m[1]*100:0,mCom=d.m[1]?d.m[2]/d.m[1]*100:0;
+  return[pc(d.b),pc(d.u),(onT+mAcc+mCom)/3].map(Math.round)}
+const isMys=p=>!(p&&p.dx&&p.dx.done);
+function dxDecide(){const p=S.pf,d=dxGet();if(!p||!d||d.done||d.days.length<DX_DAYS)return false;
+  const sc=dxScores(d);let bi=0;sc.forEach((v,i)=>{if(v>sc[bi])bi=i});
+  d.sc=sc;d.done=1;d.shown=0;p.pet=AXES[bi].pet;p.seen=petStage(p.love||0);p.t=Date.now();persist();return true}
+function dxCard(p){const d=dxGet();if(!d)return'';const sc=d.done?d.sc:dxScores(d),left=Math.max(0,DX_DAYS-d.days.length);
+  const bars=AXES.map((a,i)=>`<div class="srow"><div class="row"><b style="font-size:14px">${a.who}　${esc(a.n)}</b><span class="sm mut">${sc[i]}点</span></div><div class="bar"><i style="width:${sc[i]}%;background:${d.done&&PETS[p.pet]&&a.pet===p.pet?'var(--acc)':'#5b9cf0'}"></i></div><div class="sm mut">${esc(a.d)}</div></div>`).join('');
+  return `<h3 style="margin:22px 0 4px">相棒しんだん</h3>
+  <p class="sm mut" style="margin:0 0 8px">${d.done?'はじめの10日間の勉強で、いちばん高かった力の相棒に決まった。':`勉強した日が10日たまると、3つの力のうち、いちばん高かった力の相棒に決まる。いま ${d.days.length}/${DX_DAYS}日（あと${left}日）。`}</p>
+  <div class="card">${bars}${d.done?'':'<div class="sm mut" style="margin-top:8px">「慣れ」は、1問を25秒以内に答えることと、模擬試験を受けることで上がる。</div>'}</div>`}
+function grade(id,ok,sec){
   const it=Object.assign({b:0,r:0,w:0},S.it[id]);
   if(ok){it.b=Math.min(it.b+1,INT.length-1);it.r++;it.d=addDays(today(),INT[it.b])}
   else{it.b=0;it.w++;it.d=addDays(today(),1)}
   it.t=Date.now();S.it[id]=it;
-  const k=today();S.cnt[k]=(S.cnt[k]||0)+1;S.ok[k]=(S.ok[k]||0)+(ok?1:0);persist();
+  dxRec(id,ok,sec);const k=today();S.cnt[k]=(S.cnt[k]||0)+1;S.ok[k]=(S.ok[k]||0)+(ok?1:0);persist();
 }
 const counts=list=>{const c={perfect:0,ok:0,unsure:0,redo:0,new:0};list.forEach(x=>c[status(x[0])]++);return c};
 const stk=c=>{const t=ST.reduce((a,k)=>a+c[k[0]],0)||1;return `<div class="stk" role="img" aria-label="${ST.map(k=>k[1]+c[k[0]]).join('、')}">${ST.map(k=>`<i style="width:${c[k[0]]/t*100}%;background:var(--s-${k[0]})"></i>`).join('')}</div>`};
@@ -135,26 +155,27 @@ function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.f
 function gauge(l,v,max,col,txt){return `<span>${l}</span><div class="g"><i style="width:${Math.min(100,v/max*100)}%;background:${col}"></i></div><span>${txt}</span>`}
 function renderPet(){
   const p=S.pf,el=$('#v-pet');if(!p){el.innerHTML='';return}
-  const D=PETS[p.pet],love=p.love||0,st=petStage(love),L=questLv(),sat=satNow(),food=p.food||0,left=feedLeft(),nick=p.nick||D.st[st];
-  const msg=sat===0?'おなかがすいたよ…ごはんがほしいな':sat<=3?'そろそろ ごはんの時間かな？':love>=EVO[1]?'いつも いっしょで うれしいな！':'きょうも いっしょに がんばろう！';
+  const mys=isMys(p),D=PETS[p.pet],love=p.love||0,st=mys?0:petStage(love),L=questLv(),sat=satNow(),food=p.food||0,left=feedLeft(),nick=p.nick||(mys?'？？？':D.st[st]);
+  const msg=mys?'ぼくは だれに なるのかな…？ 勉強を つづけてね':sat===0?'おなかがすいたよ…ごはんがほしいな':sat<=3?'そろそろ ごはんの時間かな？':love>=EVO[1]?'いつも いっしょで うれしいな！':'きょうも いっしょに がんばろう！';
   el.innerHTML=`<h2 style="margin-top:18px">相棒の育成</h2>
   <div class="card pcard"><div class="bub${sat===0?' hungry':''}" id="pbub">${msg}</div>
-    <div class="pimg"><img src="${petImg(p.pet,st)}" alt="${esc(D.st[st])}" id="pimg"></div>
-    <div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${D.st[st]}・${D.n}　Lv.${L.lv}</span></div>
+    <div class="pimg"><img src="${petImg(mys?'k':p.pet,st)}" alt="${mys?'？':esc(D.st[st])}" id="pimg"${mys?' class="mys"':''}></div>
+    <div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${mys?'相棒はまだ決まっていない':D.st[st]+'・'+D.n}　Lv.${L.lv}</span></div>
     <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div>
   <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
   <div class="sm mut" style="text-align:center;margin:6px 0 0">今日あと ${left}回（1日${FEED_MAX}回まで）。あげると親密度が上がる</div>
   <div class="sm mut" style="text-align:center;margin:2px 0 0">ごはんは、ログインボーナスの3日目と5日目にもらえる</div>
   <a href="#shop" class="btn shopgo">🛍 ショップで主人公を着せかえる</a>
-  <h3 style="margin:22px 0 4px">進化（親密度）</h3>
+  ${dxCard(p)}
+  ${mys?'':`  <h3 style="margin:22px 0 4px">進化（親密度）</h3>
   <p class="sm mut" style="margin:0 0 8px">ごはんをあげると親密度が上がり、進化する。いまの親密度は ${love}。</p>
-  <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div>
+  <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div>`}
   <h3 style="margin:22px 0 4px">主人公の成長（レベル）</h3>
   <p class="sm mut" style="margin:0 0 8px">学ぶほど経験値がたまり、レベルが上がると主人公が成長する。いまは Lv.${L.lv}。</p>
   <div class="evos h4">${[0,1,2,3].map(i=>{const hs=heroStage(),un=hs>=i,now=hs===i;return `<div class="ev${now?' now':''}${un?'':' lock'}"><span class="evimg"><img src="${heroImg(p.hero,0,i)}" alt="" style="height:${heroH(96,{hero:p.hero},i)}px"></span><b>${HN[i]}</b><small>Lv.${HLV[i]}〜</small><em>${now?'いまここ':un?'成長ずみ':'あと Lv.'+(HLV[i]-L.lv)}</em></div>`}).join('')}</div>
   <h3 style="margin:22px 0 6px">なまえ・見た目</h3>
   <div class="card"><label class="sm mut" for="pnick">相棒のニックネーム（12字まで）</label>
-    <input id="pnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="${D.st[st]}" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:6px 0 12px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#17130f;color:var(--ink)">
+    <input id="pnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="${mys?'？？？':D.st[st]}" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:6px 0 12px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#17130f;color:var(--ink)">
     <div class="sm mut" style="margin-bottom:6px">主人公</div>
     <div class="row"><button class="chipb" data-hero="m" aria-pressed="${p.hero!=='f'}">男性</button><button class="chipb" data-hero="f" aria-pressed="${p.hero==='f'}">女性</button></div></div>`;
 }
@@ -164,8 +185,11 @@ $('#v-pet').addEventListener('click',e=>{
 });
 $('#v-pet').addEventListener('change',e=>{if(e.target.id==='pnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
 function checkEvo(){
-  const p=S.pf;if(!p||!$('#evo').hidden||!$('#onb').hidden)return;const st=petStage(p.love||0);
-  if(st>(p.seen||0)){
+  const p=S.pf;if(!p||!$('#evo').hidden||!$('#onb').hidden)return;dxDecide();const dx=dxGet(),st=petStage(p.love||0);
+  if(dx&&dx.done&&!dx.shown){const D=PETS[p.pet];
+    $('#evo').innerHTML=`<div class="evo-in"><div class="big">相棒が決まった！</div><div class="sm">10日間の勉強から、${esc(AXES.find(a=>a.pet===p.pet).n)}がいちばん高かったよ。<br>相棒は「${D.st[0]}」（${D.n}）！</div><img src="${petImg(p.pet,0)}" alt=""><div class="sm mut">${AXES.map((a,i)=>a.who+' '+dx.sc[i]+'点').join('　')}</div><button class="btn" id="dxok">よろしくね！</button></div>`;
+    $('#evo').hidden=false;return}
+  if(!isMys(p)&&st>(p.seen||0)){
     const D=PETS[p.pet];
     $('#evo').innerHTML=`<div class="evo-in"><div class="big">進化！</div><div class="sm">${esc(p.nick||D.st[st-1])} は ${D.st[st]} に進化した！</div><img src="${petImg(p.pet,st)}" alt=""><div class="sm mut">親密度 ${EVO[st]} に なったよ。いつも ありがとう！</div><button class="btn" id="evook">やったー！</button></div>`;
     $('#evo').hidden=false;return}
@@ -176,6 +200,7 @@ function checkEvo(){
     $('#evo').hidden=false}
 }
 $('#evo').addEventListener('click',e=>{
+  if(e.target.closest('#dxok')){S.pf.dx.shown=1;S.pf.t=Date.now();persist();$('#evo').hidden=true;route();return}
   if(e.target.closest('#evook')){S.pf.seen=petStage(S.pf.love||0);S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
   if(e.target.closest('#hgok')){S.pf.hseen=heroStage();S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
 });
@@ -192,23 +217,22 @@ function renderOnb(){
     <button class="btn onext" id="onext">この主人公で進む</button></div>`;
   }else{
     el.innerHTML=`<div class="onb-in"><div class="ostep"><i class="on"></i><i class="on"></i></div>
-    <div class="speech"><img src="${heroImg(onbSel.hero)}" alt=""><div><b>相棒を選ぼう</b><small>いっしょに冒険する仲間だよ</small></div></div>
-    ${Object.entries(PETS).map(([k,D])=>`<button class="pc${onbSel.pet===k?' sel':''}" data-op="${k}"><img src="${petImg(k,0)}" alt=""><span><b>${D.n}</b><em>${D.tag}</em><small>${D.d}</small></span></button>`).join('')}
-    <label class="sm mut" for="onick">ニックネーム（任意・12字まで）</label>
-    <input id="onick" maxlength="12" placeholder="${PETS[onbSel.pet].st[0]}" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:4px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#17130f;color:var(--ink)">
+    <div class="speech"><img src="${heroImg(onbSel.hero)}" alt=""><div><b>相棒がやってくる</b><small>いっしょに冒険する仲間だよ</small></div></div>
+    <div class="card" style="text-align:center"><img src="${petImg('k',0)}" alt="" class="mys" style="height:110px"><p style="margin:8px 0 0"><b>どんな相棒になるかは、お楽しみ</b></p><p class="sm mut" style="margin:6px 0 0">はじめの10日間の勉強で、「読み書き・知識の基礎力」「文章内での運用力」「出題形式と時間配分への慣れ」のうち、いちばん高かった力で決まるよ。フクロウ・あおぎつね・あかぎつねの3種類。</p></div>
+    <label class="sm mut" for="onick">相棒のニックネーム（任意・12字まで）</label>
+    <input id="onick" maxlength="12" placeholder="？？？" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:4px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#17130f;color:var(--ink)">
     <div class="sm mut" style="margin-bottom:12px">名前や見た目は、あとから変えられるよ</div>
-    <button class="btn onext" id="ostart">この相棒で冒険をはじめる</button></div>`;
+    <button class="btn onext" id="ostart">この主人公で冒険をはじめる</button></div>`;
   }
 }
 $('#onb').addEventListener('click',e=>{
   const h=e.target.closest('[data-oh]');if(h){onbSel.hero=h.dataset.oh;renderOnb();return}
-  const p=e.target.closest('[data-op]');if(p){const n=$('#onick')?$('#onick').value:'';onbSel.pet=p.dataset.op;renderOnb();$('#onick').value=n;return}
-  if(e.target.closest('#onext')){onbStep=1;renderOnb();$('#onb').scrollTop=0;return}
+    if(e.target.closest('#onext')){onbStep=1;renderOnb();$('#onb').scrollTop=0;return}
   if(e.target.closest('#ostart')){
     const nk=($('#onick').value||'').trim().slice(0,12),old=S.pf;
-    S.pf=old?Object.assign({},old,{hero:onbSel.hero,pet:onbSel.pet,nick:nk||(old.pet===onbSel.pet?old.nick:''),ov:ONB_V,t:Date.now()})
-      :{hero:onbSel.hero,pet:onbSel.pet,nick:nk,sat:7,satDay:today(),love:0,spent:0,best:streak(),food:3,seen:0,ov:ONB_V,t:Date.now()};
-    persist();$('#onb').hidden=true;route();checkLogin();
+    S.pf=old?Object.assign({},old,{hero:onbSel.hero,nick:nk||old.nick||'',ov:ONB_V,t:Date.now()})
+      :{hero:onbSel.hero,pet:'k',nick:nk,sat:7,satDay:today(),love:0,spent:0,best:streak(),food:3,seen:0,ov:ONB_V,t:Date.now()};
+    dxGet();persist();$('#onb').hidden=true;route();checkLogin();
   }
 });
 
@@ -412,8 +436,8 @@ function renderQuest(){
     <div class="qmis">${boss?'模擬試験で合格の目安をとって 塔の守護者を倒せ！':`${SUB[f.k]}の問題 ${f.tot}問の6割を攻略して 次の階へ進め！`}</div>
     <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>
     <div class="row sm mut" style="justify-content:space-between;margin-top:8px"><span>${boss?'すべての階を攻略済み':`${f.got} / ${f.tot}問（${Math.round(f.p*100)}%）`}</span><span>次の階まで 6割</span></div>`;
-  const pf=S.pf||{hero:'m',pet:'k',best:0},pst=petStage(pf.love||0);
-  $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pf.pet,pst)}" alt="相棒" class="fox"><span class="flame">🔥</span></div>
+  const pf=S.pf||{hero:'m',pet:'k',best:0},pmys=isMys(S.pf),pst=pmys?0:petStage(pf.love||0);
+  $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
     <div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span>
     <span>元気</span><div class="g"><i style="width:${Math.min(100,st/30*100)}%;background:#6cc070"></i></div><span>${st}日</span></div></a>`;
   const done=S.cnt[today()]||0,goal=S.goal||30,due=ALLITEMS().filter(x=>isDue(x[0])).length,mins=S.mins[today()]||0;
@@ -480,7 +504,7 @@ function renderQ(){
     el.innerHTML=`${clearHTML()}<h2 class="qhide">おつかれさま</h2><div class="stats"><div><b>${sess.list.length}</b><span class="sm mut">解いた</span></div><div><b style="color:var(--ok)">${sess.ok}</b><span class="sm mut">正解</span></div><div><b style="color:var(--ng)">${sess.ng}</b><span class="sm mut">不正解</span></div></div>
     <p class="mut">間違えた問題は明日の「今日の復習」に出てくる。</p>
     <div class="row">${sess.again?'<button class="btn" id="qagain">もう1セット</button>':''}<button id="qback">メニューに戻る</button></div>`;return}
-  const q=sess.list[sess.i];
+  const q=sess.list[sess.i];sess.t0=Date.now();
   el.innerHTML=`${battleHTML()}<div class="sess" style="margin-top:18px"><span class="sm mut">${sess.i+1} / ${sess.list.length}</span><div class="bar"><i style="width:${sess.i/sess.list.length*100}%"></i></div></div>
   <div class="card qcard"><div class="sm mut">${SUB[q[1]]}・${esc(q[2])}</div><p class="q">${esc(q[3])}</p></div>
   <div class="chs">${q[7].map((c,j)=>`<button class="opt" data-a="${j}"><b>${j+1}</b><span>${esc(c)}</span></button>`).join('')}</div><div id="qres"></div>
@@ -490,7 +514,7 @@ $('#qplay').addEventListener('click',async e=>{
   if(e.target.closest('#qback')){const wasSt=sess&&sess.stage;sess=null;if(wasSt){$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}$('#qplay').hidden=true;$('#qmenu').hidden=false;renderQMenu();renderHome();return}
   if(e.target.closest('#qagain')){const l=sess.again();if(l.length)startQuiz(l,sess.again);return}
   const a=e.target.closest('[data-a]'),q=sess&&sess.list[sess.i];
-  if(a&&sess.ans===null){const ok=+a.dataset.a===q[4];sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok);{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
+  if(a&&sess.ans===null){const ok=+a.dataset.a===q[4],sec=(Date.now()-(sess.t0||Date.now()))/1000;sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok,sec);{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
     document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)';else if(b===a)b.style.borderColor='var(--ng)'});
     $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
@@ -602,7 +626,8 @@ function finishMock(){
   if(!cur||cur.done)return;
   cur.done=true;cur.ask=false;cur.end=Math.min(Date.now(),cur.start+cur.cfg.m*60000);
   let ok=0,ans=0;const by={};
-  cur.qs.forEach((q,j)=>{const r=cur.a[j]===q.c;by[q.u]=by[q.u]||[0,0];by[q.u][1]++;if(r){ok++;by[q.u][0]++}if(cur.a[j]>=0)ans++;if(!r)markRedo(q.id)});
+  const dd=dxGet();if(dd&&!dd.done){dd.m[0]+=cur.qs.filter((q,j)=>cur.a[j]===q.c).length;dd.m[1]+=cur.qs.length;dd.m[2]+=cur.a.filter(x=>x>=0).length;dd.m[3]++;const t=today();if(!dd.days.includes(t))dd.days.push(t)}
+  cur.qs.forEach((q,j)=>{const r=cur.a[j]===q.c;if(dd&&!dd.done&&cur.a[j]>=0){const k=axisOf(q.id)==='u'?'u':'b';dd[k][1]++;if(r)dd[k][0]++}by[q.u]=by[q.u]||[0,0];by[q.u][1]++;if(r){ok++;by[q.u][0]++}if(cur.a[j]>=0)ans++;if(!r)markRedo(q.id)});
   const k=today();S.cnt[k]=(S.cnt[k]||0)+ans;S.ok[k]=(S.ok[k]||0)+ok;
   const used=Math.max(1,Math.round((cur.end-cur.start)/60000)),pm=PTS[cur.cfg.k]||70;
   cur.res={ok,tot:cur.qs.length,by,used,pm};
@@ -731,7 +756,7 @@ $('#synccard').addEventListener('click',async e=>{
   try{sid=c;localStorage.setItem(SIDKEY,sid);await pull();msg.textContent='引き継いだ。'}
   catch(err){msg.textContent='読み込めなかった。'}
 });
-if(S.pf){if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
+if(S.pf){dxGet();if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{

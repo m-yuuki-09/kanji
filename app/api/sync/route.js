@@ -57,6 +57,17 @@ export async function PUT(req) {
           ...(body.pf.hseen == null ? {} : { hseen: Math.max(0, Math.min(3, Math.floor(Number(body.pf.hseen) || 0))) }),
           own: Array.isArray(body.pf.own) ? [...new Set(body.pf.own.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4))] : [],
           bonus: Math.max(0, Math.min(1e6, Number(body.pf.bonus) || 0)),
+          dx: (() => {
+            const d = body.pf.dx && typeof body.pf.dx === 'object' ? body.pf.dx : null;
+            if (!d) return undefined;
+            const pair = (v, n) => Array.from({ length: n }, (_, i) => Math.max(0, Math.min(1e6, Math.floor(Number(Array.isArray(v) ? v[i] : 0) || 0))));
+            return {
+              start: String(d.start || '').slice(0, 10),
+              days: Array.isArray(d.days) ? [...new Set(d.days.map((x) => String(x).slice(0, 10)))].slice(0, 60) : [],
+              b: pair(d.b, 2), u: pair(d.u, 2), f: pair(d.f, 2), m: pair(d.m, 4),
+              done: d.done ? 1 : 0, shown: d.shown ? 1 : 0, sc: pair(d.sc, 3),
+            };
+          })(),
           food: Math.max(0, Math.min(9999, Math.floor(Number(body.pf.food) || 0))),
           fd: body.pf.fd && typeof body.pf.fd === 'object' ? { d: String(body.pf.fd.d || '').slice(0, 10), n: Math.max(0, Math.min(99, Math.floor(Number(body.pf.fd.n) || 0))) } : { d: '', n: 0 },
           lb: body.pf.lb && typeof body.pf.lb === 'object'
