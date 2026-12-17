@@ -57,6 +57,8 @@ export async function PUT(req) {
           ...(body.pf.hseen == null ? {} : { hseen: Math.max(0, Math.min(3, Math.floor(Number(body.pf.hseen) || 0))) }),
           own: Array.isArray(body.pf.own) ? [...new Set(body.pf.own.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 4))] : [],
           bonus: Math.max(0, Math.min(1e6, Number(body.pf.bonus) || 0)),
+          food: Math.max(0, Math.min(9999, Math.floor(Number(body.pf.food) || 0))),
+          fd: body.pf.fd && typeof body.pf.fd === 'object' ? { d: String(body.pf.fd.d || '').slice(0, 10), n: Math.max(0, Math.min(99, Math.floor(Number(body.pf.fd.n) || 0))) } : { d: '', n: 0 },
           lb: body.pf.lb && typeof body.pf.lb === 'object'
             ? { n: Math.max(0, Math.min(1e5, Math.floor(Number(body.pf.lb.n) || 0))), d: String(body.pf.lb.d || '').slice(0, 10) }
             : { n: 0, d: '' },

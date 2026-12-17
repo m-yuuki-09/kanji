@@ -116,37 +116,39 @@ function goQuiz(mk){const l=mk();if(l.length){startQuiz(l,mk);location.hash='#qu
 
 /* ========= 相棒（選択・育成・ごはん・進化） ========= */
 const PETS={
- k:{n:'キュリオン系',tag:'光の導き手',d:'バランスのとれたサポートが得意な、王道の相棒',st:['キュリオン','ウィングキュリオン','セラフィキュリオン']},
- l:{n:'リーブリン系',tag:'知識の森の守り手',d:'分析とサポートに優れた、思索系の相棒',st:['リーブリン','フォレブリン','スタグリーブ']},
- u:{n:'ルナティス系',tag:'叡智の月の従者',d:'記憶と理解を深める、魔法知識に長けた相棒',st:['ルナティス','ムーンルナティス','グリモワールルナティス']}
+ k:{n:'フクロウ系',tag:'ほしの学び手',d:'ものしりで、学びをそっと支えてくれる紫のフクロウ',st:['ほしふくろう','まほうふくろう','けんじゃふくろう']},
+ l:{n:'あおぎつね系',tag:'ひらめきの探検家',d:'ひらめきと分析が得意な、青いきつね',st:['あおぎつね','たんけんぎつね','しんぴぎつね']},
+ u:{n:'あかぎつね系',tag:'かしこい読書家',d:'本と作戦が大好きな、赤いきつね',st:['あかぎつね','がくしゃぎつね','だいけんじゃぎつね']}
 };
-const EVO=[0,7,30],FOOD=10;
+const EVO=[0,10,30],FEED_MAX=10,FOODLB={3:3,5:5}; /* 親密度の進化ライン／1日にあげられる回数／ログインボーナスのごはん（日目:個数） */
 const HLV=[1,8,20,40],HK={m:[.838,.943,.997,1],f:[.788,.888,.967,1]},HN=['ちいさな冒険者','見習い冒険者','若き冒険者','一人前の冒険者'];
 const heroStage=()=>{const l=questLv().lv;return l>=HLV[3]?3:l>=HLV[2]?2:l>=HLV[1]?1:0};
 const SKH={"1":{"f":[0.863,0.959,0.997,1.0],"m":[0.843,0.948,0.993,1.0]},"2":{"m":[0.924,0.965,0.994,1.0],"f":[0.805,0.912,0.989,1.0]},"3":{"m":[0.901,0.975,1.0,1.0],"f":[0.936,0.967,0.996,1.0]},"4":{"f":[0.817,0.902,0.983,1.0],"m":[0.794,0.892,0.971,1.0]}};
 const heroImg=(h,sk,st)=>sk?`/quest/skin/${h==='f'?'f':'m'}${sk}_${(st==null?heroStage():st)+1}.webp`:`/quest/hero/${h==='f'?'f':'m'}${(st||0)+1}.webp`,heroOf=p=>heroImg(p&&p.hero,p&&p.skin,heroStage()),
 heroH=(base,p,st)=>Math.round(base*((p&&p.skin)?SKH[p.skin][p.hero==='f'?'f':'m'][st==null?heroStage():st]:HK[p&&p.hero==='f'?'f':'m'][st==null?heroStage():st])),petImg=(k,i)=>`/quest/${k}${i}.webp`;
-const petStage=b=>b>=30?2:b>=7?1:0;
+const petStage=b=>b>=EVO[2]?2:b>=EVO[1]?1:0;
 const coinsLeft=()=>Object.values(S.ok).reduce((a,b)=>a+b,0)+((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)||0);
 function satNow(){const p=S.pf;if(!p)return 0;const d=Math.max(0,Math.round((new Date(today())-new Date(p.satDay||today()))/864e5));return Math.max(0,(p.sat==null?5:p.sat)-d)}
 function syncBest(){const p=S.pf;if(!p)return;const s=streak();if(s>(p.best||0)){p.best=s;p.t=Date.now();persist()}}
-function feed(){const p=S.pf;if(!p||coinsLeft()<FOOD)return false;p.spent=(p.spent||0)+FOOD;p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(30,(p.love||0)+1);p.t=Date.now();persist();return true}
+const feedLeft=()=>{const p=S.pf,f=(p&&p.fd)||{};return Math.max(0,FEED_MAX-(f.d===today()?f.n||0:0))};
+function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);p.t=Date.now();persist();return true}
 function gauge(l,v,max,col,txt){return `<span>${l}</span><div class="g"><i style="width:${Math.min(100,v/max*100)}%;background:${col}"></i></div><span>${txt}</span>`}
 function renderPet(){
   const p=S.pf,el=$('#v-pet');if(!p){el.innerHTML='';return}
-  syncBest();const D=PETS[p.pet],best=p.best||0,st=petStage(best),L=questLv(),sat=satNow(),love=p.love||0,coins=coinsLeft(),nick=p.nick||D.st[st];
-  const msg=sat===0?'おなかがすいたよ…ごはんがほしいな':sat<=3?'そろそろ ごはんの時間かな？':love>=20?'いつも いっしょで うれしいな！':'きょうも いっしょに がんばろう！';
+  const D=PETS[p.pet],love=p.love||0,st=petStage(love),L=questLv(),sat=satNow(),food=p.food||0,left=feedLeft(),nick=p.nick||D.st[st];
+  const msg=sat===0?'おなかがすいたよ…ごはんがほしいな':sat<=3?'そろそろ ごはんの時間かな？':love>=EVO[1]?'いつも いっしょで うれしいな！':'きょうも いっしょに がんばろう！';
   el.innerHTML=`<h2 style="margin-top:18px">相棒の育成</h2>
   <div class="card pcard"><div class="bub${sat===0?' hungry':''}" id="pbub">${msg}</div>
     <div class="pimg"><img src="${petImg(p.pet,st)}" alt="${esc(D.st[st])}" id="pimg"></div>
     <div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${D.st[st]}・${D.n}　Lv.${L.lv}</span></div>
-    <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('なつき',love,30,'#f08aa8',love+'/30')}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div>
-  <button class="btn feed" id="feed" ${coins>=FOOD?'':'disabled'}>🍖 ごはんをあげる（${FOOD}コイン）</button>
-  <div class="sm mut" style="text-align:center;margin:6px 0 0">所持コイン 🪙${coins}　<span>問題に正解するたび +1</span></div>
+    <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div>
+  <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
+  <div class="sm mut" style="text-align:center;margin:6px 0 0">今日あと ${left}回（1日${FEED_MAX}回まで）。あげると親密度が上がる</div>
+  <div class="sm mut" style="text-align:center;margin:2px 0 0">ごはんは、ログインボーナスの3日目と5日目にもらえる</div>
   <a href="#shop" class="btn shopgo">🛍 ショップで主人公を着せかえる</a>
-  <h3 style="margin:22px 0 4px">進化（継続日数）</h3>
-  <p class="sm mut" style="margin:0 0 8px">毎日つづけた日数で進化する。いまの最長記録は ${best}日。</p>
-  <div class="evos">${[0,1,2].map(i=>{const un=best>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>${EVO[i]}日</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-best)+'日'}</em></div>`}).join('')}</div>
+  <h3 style="margin:22px 0 4px">進化（親密度）</h3>
+  <p class="sm mut" style="margin:0 0 8px">ごはんをあげると親密度が上がり、進化する。いまの親密度は ${love}。</p>
+  <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div>
   <h3 style="margin:22px 0 4px">主人公の成長（レベル）</h3>
   <p class="sm mut" style="margin:0 0 8px">学ぶほど経験値がたまり、レベルが上がると主人公が成長する。いまは Lv.${L.lv}。</p>
   <div class="evos h4">${[0,1,2,3].map(i=>{const hs=heroStage(),un=hs>=i,now=hs===i;return `<div class="ev${now?' now':''}${un?'':' lock'}"><span class="evimg"><img src="${heroImg(p.hero,0,i)}" alt="" style="height:${heroH(96,{hero:p.hero},i)}px"></span><b>${HN[i]}</b><small>Lv.${HLV[i]}〜</small><em>${now?'いまここ':un?'成長ずみ':'あと Lv.'+(HLV[i]-L.lv)}</em></div>`}).join('')}</div>
@@ -162,10 +164,10 @@ $('#v-pet').addEventListener('click',e=>{
 });
 $('#v-pet').addEventListener('change',e=>{if(e.target.id==='pnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
 function checkEvo(){
-  const p=S.pf;if(!p||!$('#evo').hidden||!$('#onb').hidden)return;const st=petStage(p.best||0);
+  const p=S.pf;if(!p||!$('#evo').hidden||!$('#onb').hidden)return;const st=petStage(p.love||0);
   if(st>(p.seen||0)){
     const D=PETS[p.pet];
-    $('#evo').innerHTML=`<div class="evo-in"><div class="big">進化！</div><div class="sm">${esc(p.nick||D.st[st-1])} は ${D.st[st]} に進化した！</div><img src="${petImg(p.pet,st)}" alt=""><div class="sm mut">${EVO[st]}日 つづけた ごほうび。</div><button class="btn" id="evook">やったー！</button></div>`;
+    $('#evo').innerHTML=`<div class="evo-in"><div class="big">進化！</div><div class="sm">${esc(p.nick||D.st[st-1])} は ${D.st[st]} に進化した！</div><img src="${petImg(p.pet,st)}" alt=""><div class="sm mut">親密度 ${EVO[st]} に なったよ。いつも ありがとう！</div><button class="btn" id="evook">やったー！</button></div>`;
     $('#evo').hidden=false;return}
   const hs=heroStage();
   if(p.hseen==null){p.hseen=hs;p.t=Date.now();persist();return}
@@ -174,7 +176,7 @@ function checkEvo(){
     $('#evo').hidden=false}
 }
 $('#evo').addEventListener('click',e=>{
-  if(e.target.closest('#evook')){S.pf.seen=petStage(S.pf.best||0);S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
+  if(e.target.closest('#evook')){S.pf.seen=petStage(S.pf.love||0);S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
   if(e.target.closest('#hgok')){S.pf.hseen=heroStage();S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
 });
 /* はじめて開いたとき：主人公→相棒の順に選ぶ */
@@ -205,7 +207,7 @@ $('#onb').addEventListener('click',e=>{
   if(e.target.closest('#ostart')){
     const nk=($('#onick').value||'').trim().slice(0,12),old=S.pf;
     S.pf=old?Object.assign({},old,{hero:onbSel.hero,pet:onbSel.pet,nick:nk||(old.pet===onbSel.pet?old.nick:''),ov:ONB_V,t:Date.now()})
-      :{hero:onbSel.hero,pet:onbSel.pet,nick:nk,sat:7,satDay:today(),love:0,spent:0,best:streak(),seen:petStage(streak()),ov:ONB_V,t:Date.now()};
+      :{hero:onbSel.hero,pet:onbSel.pet,nick:nk,sat:7,satDay:today(),love:0,spent:0,best:streak(),food:3,seen:0,ov:ONB_V,t:Date.now()};
     persist();$('#onb').hidden=true;route();checkLogin();
   }
 });
@@ -251,7 +253,7 @@ $('#v-shop').addEventListener('click',e=>{
 const LB=[5,5,10,10,15,20];
 const GIFT=[[10,40],[30,28],[50,17],[80,10],[100,5]]; /* [コイン, 確率%] */
 const rollGift=()=>{let r=Math.random()*100;for(const[c,w]of GIFT){if((r-=w)<0)return c}return GIFT[0][0]};
-let lbGot=null;
+let lbGot=null,lbFood=0;
 function checkLogin(){
   const p=S.pf;if(!booted||!p||!$('#onb').hidden||!$('#lbm').hidden)return;
   const lb=p.lb||{n:0,d:''};if(lb.d===today())return;
@@ -260,12 +262,12 @@ function checkLogin(){
 function renderLB(){
   const lb=S.pf.lb||{n:0,d:''},claimed=lb.d===today(),day=claimed?((lb.n-1)%7)+1:(lb.n%7)+1;
   const cell=i=>{const done=i<day||(claimed&&i===day),now=i===day,gift=i===7;
-    return `<div class="lbd${done?' got':''}${now?' now':''}${gift?' gift':''}"><small>${i}日目</small><span>${gift?'🎁':'🪙'}</span><b>${gift?'???':LB[i-1]}</b>${done?'<em>✔</em>':''}</div>`};
+    return `<div class="lbd${done?' got':''}${now?' now':''}${gift?' gift':''}"><small>${i}日目</small><span>${gift?'🎁':'🪙'}</span><b>${gift?'???':LB[i-1]}</b>${FOODLB[i]?`<small class="lbf">🍖+${FOODLB[i]}</small>`:''}${done?'<em>✔</em>':''}</div>`};
   const gift=day===7;
   $('#lbm').innerHTML=`<div class="lb-in"><div class="big">ログインボーナス</div>
-   <div class="sm mut">毎日ひらいて受け取ろう。7日目はプレゼント！</div>
+   <div class="sm mut">毎日ひらいて受け取ろう。3日目と5日目は🍖ごはんも！7日目はプレゼント！</div>
    <div class="lbg">${[1,2,3,4,5,6,7].map(cell).join('')}</div>
-   ${lbGot!=null?`<div class="lbres${gift?' open':''}">${gift?'<div class="sm">プレゼントの中身は…</div>':''}<b>🪙 +${lbGot}</b></div><button class="btn" id="lbok">とじる</button>`
+   ${lbGot!=null?`<div class="lbres${gift?' open':''}">${gift?'<div class="sm">プレゼントの中身は…</div>':''}<b>🪙 +${lbGot}</b>${lbFood?`<div class="sm" style="margin-top:6px">🍖 ごはん +${lbFood}</div>`:''}</div><button class="btn" id="lbok">とじる</button>`
      :gift?`<button class="lbbox" id="lbget" aria-label="プレゼントを開ける">🎁</button><div class="sm mut">タップして開けよう（10〜100コイン）</div>`
      :`<button class="btn" id="lbget">🪙${LB[day-1]} を受け取る</button>`}</div>`;
 }
@@ -273,7 +275,7 @@ $('#lbm').addEventListener('click',e=>{
   if(e.target.closest('#lbget')&&lbGot==null){
     const p=S.pf,lb=Object.assign({n:0,d:''},p.lb);if(lb.d===today())return;
     const day=(lb.n%7)+1,c=day===7?rollGift():LB[day-1];
-    lb.n++;lb.d=today();p.lb=lb;p.bonus=(p.bonus||0)+c;p.t=Date.now();persist();lbGot=c;renderLB();return}
+    lb.n++;lb.d=today();p.lb=lb;p.bonus=(p.bonus||0)+c;lbFood=FOODLB[day]||0;if(lbFood)p.food=(p.food||0)+lbFood;p.t=Date.now();persist();lbGot=c;renderLB();return}
   if(e.target.closest('#lbok')){$('#lbm').hidden=true;route()}
 });
 
@@ -410,7 +412,7 @@ function renderQuest(){
     <div class="qmis">${boss?'模擬試験で合格の目安をとって 塔の守護者を倒せ！':`${SUB[f.k]}の問題 ${f.tot}問の6割を攻略して 次の階へ進め！`}</div>
     <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>
     <div class="row sm mut" style="justify-content:space-between;margin-top:8px"><span>${boss?'すべての階を攻略済み':`${f.got} / ${f.tot}問（${Math.round(f.p*100)}%）`}</span><span>次の階まで 6割</span></div>`;
-  const pf=S.pf||{hero:'m',pet:'k',best:0},pst=petStage(pf.best||0);
+  const pf=S.pf||{hero:'m',pet:'k',best:0},pst=petStage(pf.love||0);
   $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pf.pet,pst)}" alt="相棒" class="fox"><span class="flame">🔥</span></div>
     <div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span>
     <span>元気</span><div class="g"><i style="width:${Math.min(100,st/30*100)}%;background:#6cc070"></i></div><span>${st}日</span></div></a>`;
@@ -729,7 +731,7 @@ $('#synccard').addEventListener('click',async e=>{
   try{sid=c;localStorage.setItem(SIDKEY,sid);await pull();msg.textContent='引き継いだ。'}
   catch(err){msg.textContent='読み込めなかった。'}
 });
-if(S.pf){if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
+if(S.pf){if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{

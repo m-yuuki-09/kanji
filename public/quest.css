@@ -223,7 +223,7 @@ nav.tabs a[aria-current] .tabface{border-color:#f2a33a}
 .shopimg .shophero{margin:0;width:auto}
 .skimg{display:flex;align-items:flex-end;justify-content:center;height:120px;width:100%}
 .evimg{display:flex;align-items:flex-end;justify-content:center;height:96px;width:100%}
-.evos.h4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+:root[data-skin=quest] .evos.h4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
 .evos.h4 .ev{padding:8px 2px}.evos.h4 .ev b{font-size:11px}.evos.h4 .ev small,.evos.h4 .ev em{font-size:11px}
 
 .q,.qcard .q{white-space:pre-line}
@@ -232,3 +232,4 @@ nav.tabs a[aria-current] .tabface{border-color:#f2a33a}
 :root[data-skin=quest] .qtitle b{display:block;font-size:38px;letter-spacing:.12em;color:#f6b552;text-shadow:0 2px 0 #5a3a10,0 0 18px rgba(246,181,82,.35);font-family:'Noto Serif JP','Hiragino Mincho ProN',serif}
 :root[data-skin=quest] .qtitle span{display:block;margin-top:6px;font-size:16px;color:#e9d9bd;letter-spacing:.2em}
 :root[data-skin=quest] .qtitle small{display:block;margin-top:10px;font-size:12px;color:#a89880}
+.lbd .lbf{position:absolute;top:2px;right:2px;font-size:10px;color:#f2a33a}
