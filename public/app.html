@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="ja" data-skin="quest">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>行政書士クエスト</title>
+<meta name="theme-color" content="#120f0c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="行政書士クエスト">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@500;700;900&family=DotGothic16&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/quest.css">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121214);--ink:light-dark(#17181c,#f1f0ee);--mut:light-dark(#62656d,#a6a7ad);--line:light-dark(#e6e4e0,#2b2b30);--soft:light-dark(#f6f4f1,#1c1c20);--acc:light-dark(#c8341f,#ff6a50);--accbg:light-dark(#c8341f,#8f2414);--ok:light-dark(#1f7a4d,#5fd39a);--ng:light-dark(#c8341f,#ff7a63)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",sans-serif;overflow-x:clip;padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+h1,h2,h3{line-height:1.25;margin:0}h2{font-size:22px;margin:28px 0 12px}h3{font-size:17px}
+button{font:inherit;color:inherit;cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card,var(--bg));padding:8px 14px}
+button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.wrap{max-width:760px;margin:0 auto;padding:0 16px}
+a{color:inherit;text-decoration:none}
+.mut{color:var(--mut)}.sm{font-size:13px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--accbg);color:#fff;padding:14px 0 20px}
+header .top{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header h1{font-size:17px;font-weight:800;display:flex;align-items:center;gap:8px}
+header .logo{flex:none;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;font-size:16px;font-weight:900;background:rgba(255,255,255,.2)}
+#sync{font-size:11px;opacity:.75;margin:2px 0 0 38px}
+header .cd{margin-top:14px;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:end;column-gap:14px}
+header .cdl{grid-column:1/-1;font-size:13px;font-weight:700;opacity:.9}
+header .num{grid-row:2;font-size:60px;font-weight:900;line-height:1}
+header .num::after{content:"日";font-size:20px;margin-left:4px}
+header .cdd{grid-row:2;font-size:14px;opacity:.92;padding-bottom:6px}
+header .cdn{grid-column:1/-1;font-size:11px;opacity:.7;margin-top:6px}
+body:not([data-view=home]) header .cd{display:none}
+body:not([data-view=home]) header{padding-bottom:12px}
+</style>
+<header><div class="wrap">
+  <div class="top">
+    <div><h1><span class="logo" aria-hidden="true">行</span>行政書士クエスト</h1><div id="sync">読み込み中…</div></div>
+  </div>
+  <div class="cd"><div class="cdl">本試験まであと</div><div class="num" id="days">—</div><span class="cdd">2027年11月14日（日）</span><small class="cdn">※例年11月第2日曜。正式日程は試験研究センターの発表で確認</small></div>
+</div></header>
+
+<style>
+nav.tabs{position:fixed;left:0;right:0;bottom:0;z-index:5;background:var(--bg);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs a{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:60px;text-decoration:none;color:var(--mut);font-size:12px;font-weight:700;gap:2px}
+nav.tabs a b{display:none;font-size:18px;font-weight:900;line-height:1}nav.tabs a svg{width:24px;height:24px}
+nav.tabs a[aria-current]{color:var(--acc)}
+.view{display:none}.view.on{display:block}
+.card{border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;background:var(--card,var(--bg))}
+.soft{background:var(--soft);border-color:transparent}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:700}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:4px 0 8px}
+.chips button{flex:none;border-radius:999px;font-size:14px;min-height:40px}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.bar{height:10px;border-radius:99px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.stats div{background:var(--soft);border-radius:14px;padding:12px}
+.stats b{display:block;font-size:26px;font-weight:900;line-height:1.1}
+</style>
+<nav class="tabs" id="tabs">
+  <a href="#home"><b>今</b><span>ホーム</span></a>
+  <a href="#map"><b>地</b><span>マップ</span></a>
+  <a href="#cards"><b>暗</b><span>暗記</span></a>
+  <a href="#mock"><b>模</b><span>模試</span></a>
+  <a href="#pet"><b>相</b><span>相棒</span></a>
+</nav>
+
+<main class="wrap">
+
+<section class="view" id="v-home">
+  <div class="qonly qbanner"><img src="/quest/title.webp" alt="行政書士 〜合格の塔〜" width="760" height="776"></div>
+  <div class="qonly qstat" id="qstat"></div>
+  <div class="qonly card qtower" id="qtower"></div>
+  <div class="qonly qparty" id="qparty"></div>
+  <div class="qonly card" id="qquests"></div>
+  <button class="qonly btn qgo" id="qgo">⚔ ダンジョンへ潜る</button>
+  <div class="card" id="goalcard"></div>
+  <h2 class="qonly">冒険メニュー</h2>
+  <div class="quick" id="quick"></div>
+  <div class="stats" id="stats"></div>
+  <div class="card soft" id="phase"></div>
+  <div class="card" id="weekcard"></div>
+  <div class="card" id="timecard">
+    <div class="row" style="justify-content:space-between"><h3>学習時間</h3><span class="mut sm" id="hrs"></span></div>
+    <div class="bar" style="margin:10px 0"><i id="hbar" style="width:0"></i></div>
+    <div class="row">
+      <button class="btn" id="timer">タイマー開始</button>
+      <button data-add="15">+15分</button><button data-add="30">+30分</button><button data-add="60">+60分</button>
+    </div>
+    <p class="mut sm" style="margin:8px 0 0">目標は合計900時間（1日平均2.5時間）。テキストや講座で勉強した時間もここに足していく。</p>
+  </div>
+  <h2>理解度の内訳</h2>
+  <div class="card" id="overall"></div>
+  <h2>科目別</h2>
+  <p class="mut sm" style="margin-top:-6px">配点が大きい行政法・民法で全体の6割強。ここを優先する。</p>
+  <div class="card" id="subj"></div>
+  <h2>1年のロードマップ</h2>
+  <div id="road"></div>
+  <div id="synccard"></div>
+</section>
+
+<section class="view" id="v-learn">
+  <h2>入門講義</h2>
+  <p class="mut">まったくの初学者向け。最初にここを順に読んでから、一問一答に進む。</p>
+  <div id="lessons"></div>
+</section>
+
+<section class="view" id="v-quiz">
+  <div id="qmenu">
+    <h2>一問一答（○×）</h2>
+    <p class="mut sm" style="margin-top:-6px">正解すると出題間隔が 1→3→7→14→30→60日 と伸びる。間違えると翌日にまた出る。</p>
+    <div class="chips" id="qchips"></div>
+    <div id="qunits"></div>
+    <div id="qmodes"></div>
+  </div>
+  <div id="qplay" hidden></div>
+</section>
+
+<section class="view" id="v-cards">
+  <div id="cmenu">
+    <h2>暗記</h2>
+    <div class="chips" id="ctypes"></div>
+    <p class="mut sm" id="chelp" style="margin-top:-2px"></p>
+    <div id="cmodes"></div>
+    <h3 style="margin-top:20px">まとめ一覧</h3>
+    <div id="clist"></div>
+  </div>
+  <div id="cplay" hidden></div>
+</section>
+
+<section class="view" id="v-mock">
+  <div id="mmenu"></div>
+  <div id="mplay" hidden></div>
+</section>
+
+<section class="view" id="v-map"></section>
+
+<section class="view" id="v-pet"></section>
+
+<section class="view" id="v-shop"></section>
+
+<section class="view" id="v-tutor"></section>
+
+<section class="view" id="v-write">
+  <div id="wmenu">
+    <h2>記述式（40字）</h2>
+    <p class="mut sm" style="margin-top:-6px">本試験は1問20点×3問。問われたことに、決まった用語で、40字前後で答える練習。</p>
+    <div id="wlist"></div>
+  </div>
+  <div id="wplay" hidden></div>
+</section>
+
+</main>
+
+<div id="onb" hidden></div>
+<div id="evo" hidden></div>
+<div id="lbm" hidden></div>
+
+<style>
+.q{font-size:18px;font-weight:700;line-height:1.6;margin:8px 0 18px}
+.ox{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.ox button{font-size:34px;font-weight:900;min-height:84px;border-radius:18px}
+.verdict{font-size:20px;font-weight:900;margin:16px 0 6px}
+.v-ok{color:var(--ok)}.v-ng{color:var(--ng)}
+.ref{display:inline-block;font-size:13px;color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:2px 10px;margin-top:8px}
+.ai{white-space:pre-wrap;background:var(--soft);border-radius:14px;padding:14px;margin-top:12px;font-size:15px}
+.flip{min-height:200px;display:flex;flex-direction:column;justify-content:center;text-align:center;font-size:20px;font-weight:700}
+.flip .back{color:var(--acc);font-size:22px;margin-top:14px;white-space:pre-line}
+textarea{width:100%;font:inherit;font-size:17px;border:1px solid var(--line);border-radius:12px;padding:12px;background:var(--bg);color:var(--ink);min-height:110px}
+.kw{display:inline-block;margin:4px 6px 0 0;padding:2px 10px;border-radius:999px;font-size:14px;font-weight:700}
+.kw.y{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}.kw.n{background:color-mix(in srgb,var(--ng) 14%,transparent);color:var(--ng)}
+.lesson summary{cursor:pointer;font-weight:700;font-size:17px;list-style:none;display:flex;justify-content:space-between;gap:10px;min-height:44px;align-items:center}
+.lesson summary::after{content:"＋";color:var(--acc);font-weight:900}.lesson[open] summary::after{content:"－"}
+.lesson p,.lesson li{font-size:16px}.lesson ul{padding-left:1.2em}
+.step{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.step.now{background:color-mix(in srgb,var(--acc) 8%,transparent);border-radius:12px;padding:14px 10px;border-top-color:transparent}
+.step .m{font-weight:900;color:var(--acc);font-size:14px}
+.srow{margin:10px 0}.srow .row{justify-content:space-between}
+</style>
+
+<style>
+:root{--s-perfect:light-dark(#3b6fd4,#7aa2ff);--s-ok:light-dark(#2e9e6b,#5fd39a);--s-unsure:light-dark(#e0a800,#f2c94c);--s-redo:light-dark(#d4452e,#ff7a63);--s-new:light-dark(#dcd9d4,#3a3a40)}
+.stk{display:flex;height:12px;border-radius:99px;overflow:hidden;background:var(--s-new)}.stk i{display:block;height:100%}
+.lgs{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:8px;font-size:13px}.lg i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px}
+.goalnum{display:flex;align-items:baseline;gap:6px;margin:6px 0 10px;flex-wrap:wrap}.goalnum b{font-size:48px;font-weight:900;line-height:1}.goalnum span{color:var(--mut)}.goalnum em{font-style:normal;color:var(--acc);font-weight:700;margin-left:auto}
+.gbtn{min-width:44px;padding:4px 10px;font-weight:900}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;margin-top:12px}
+.wk>div{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:4px;font-size:12px}
+.wk .col{width:100%;border-radius:8px 8px 4px 4px;background:var(--soft);display:flex;flex-direction:column;justify-content:flex-end;overflow:hidden;min-height:4px}
+.wk .col i{display:block;width:100%;background:var(--acc)}
+.wk .today{font-weight:900;color:var(--acc)}
+.unit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.unit .nm{font-weight:700}.unit button{min-height:40px;padding:4px 14px}
+.cloze{font-size:18px;line-height:2.3;margin-top:6px}
+.blank{display:inline-block;min-width:3em;min-height:38px;padding:0 10px;margin:2px;border-radius:10px;border:2px dashed var(--mut);background:var(--soft);font:inherit;font-weight:700;color:var(--mut)}
+.blank.on{border:2px solid var(--ok);color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+mark{background:color-mix(in srgb,var(--acc) 18%,transparent);color:inherit;padding:0 3px;border-radius:4px;font-weight:700}
+.sess{display:flex;gap:8px;align-items:center}.sess .bar{flex:1}
+</style>
+<style>
+.qonly{display:none}
+.quick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}
+.quick a{position:relative;display:flex;flex-direction:column;gap:8px;padding:14px;border-radius:16px;background:var(--card,var(--bg));border:1px solid var(--line)}
+.quick .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:color-mix(in srgb,var(--acc) 12%,transparent);color:var(--acc);flex:none}
+.quick .ic svg{width:22px;height:22px}
+.quick a:last-child:nth-child(odd){grid-column:1/-1;flex-direction:row;align-items:center}
+.quick a:nth-child(5) .ic{background:color-mix(in srgb,var(--ng) 12%,transparent);color:var(--ng)}
+.mbar{position:sticky;top:0;z-index:4;display:flex;align-items:center;gap:10px;padding:10px 0;background:var(--bg)}
+.mbar .t{font-variant-numeric:tabular-nums;font-weight:900;font-size:24px;line-height:1}.mbar .t.low{color:var(--ng)}
+.mbar .pg{flex:1;text-align:center;font-size:13px;color:var(--mut)}
+.mbar button{min-height:40px;padding:4px 16px;font-weight:800}
+.opt{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;text-align:left;width:100%;margin:8px 0;padding:13px 14px;line-height:1.65;border:2px solid var(--line);border-radius:14px;background:var(--card,var(--bg))}
+.opt b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-size:14px;background:var(--soft);margin-top:1px}
+.opt.sel{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 10%,var(--card,var(--bg)))}.opt.sel b{background:var(--acc);color:#fff}
+.opt.rt{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card,var(--bg)))}.opt.rt b{background:var(--ok);color:#fff}
+.opt.wr{border-color:var(--ng);background:color-mix(in srgb,var(--ng) 10%,var(--card,var(--bg)))}.opt.wr b{background:var(--ng);color:#fff}
+.stl{list-style:none;margin:10px 0 2px;padding:0}.stl li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:8px;padding:9px 0;border-top:1px solid var(--line)}.stl li>b{color:var(--acc)}
+.stl .tf{display:inline-block;font-weight:900;margin-right:6px}
+.stl .y{color:var(--ok)}.stl .n{color:var(--ng)}.stl .ex{display:block;font-size:13.5px;color:var(--mut);margin-top:2px}
+.qn{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:6px;margin:14px 0}
+.qn button{min-height:42px;padding:0;border-radius:10px;font-weight:700;font-size:14px}
+.qn .ans{background:color-mix(in srgb,var(--acc) 14%,var(--card,var(--bg)));border-color:var(--acc)}
+.qn .flg{outline:2px solid #f5a524;outline-offset:-2px}
+.qn .cur{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.qn .okq{background:color-mix(in srgb,var(--ok) 16%,var(--card,var(--bg)));border-color:var(--ok)}
+.qn .ngq{background:color-mix(in srgb,var(--ng) 14%,var(--card,var(--bg)));border-color:var(--ng)}
+.mnav{display:flex;gap:10px;margin-top:14px}.mnav button{flex:1;min-height:52px;font-weight:800}
+.bigscore{display:flex;align-items:baseline;gap:8px}.bigscore b{font-size:68px;line-height:1;font-weight:900}.bigscore span{font-size:22px;color:var(--mut)}.bigscore em{margin-left:auto;font-style:normal;font-size:24px;font-weight:900;color:var(--acc)}
+.rv{margin:8px 0}.rv summary{cursor:pointer;display:flex;gap:10px;align-items:center;min-height:44px;list-style:none;font-weight:700}
+.rv summary::after{content:"＋";margin-left:auto;color:var(--mut)}.rv[open] summary::after{content:"－"}
+.rv .mk{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900;font-size:14px}
+.rv .mk.y{background:var(--ok)}.rv .mk.n{background:var(--ng)}
+.rv .sm2{font-weight:500;font-size:13px;color:var(--mut)}
+.mpre{display:block;width:100%;text-align:left;margin:10px 0}
+.mpre .row{justify-content:space-between}.mpre b{font-size:18px}
+.ask{border:2px solid var(--acc)}
+.quick .tx b{display:block;font-size:16px;line-height:1.3}.quick .tx small{color:var(--mut);font-size:12px}
+.quick .badge{position:absolute;top:10px;right:10px;background:var(--ng);color:#fff;font-size:11px;font-weight:800;border-radius:99px;padding:2px 8px}
+.qcard{padding:20px;margin-top:14px}.qcard .q{margin:6px 0 2px}
+.expl .verdict{margin-top:0}
+#qnext{flex:1 1 100%;min-height:56px;font-size:17px}#qai{flex:1 1 auto}
+.ox button:disabled{opacity:.4}.ox button:disabled[style*=border-color]{opacity:1}
+#subj .srow:first-child{margin-top:0}#subj .srow:last-child{margin-bottom:0} 
+</style>
+<script src="/data.js" defer></script>
+<script src="/data-more.js" defer></script>
+<script src="/data-extra.js" defer></script>
+<script src="/app.js" defer></script>
+</body>
+</html>
