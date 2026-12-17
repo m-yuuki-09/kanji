@@ -251,7 +251,7 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 #story{position:fixed;inset:0;z-index:60;background:#000;color:#f3e9d6;overflow:hidden;user-select:none}
 #story .sc{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;opacity:0;animation:scin .9s forwards}
 #story .sc .bg{position:absolute;inset:0;background-size:cover;background-position:center;animation:kb 9s ease-out forwards;transform-origin:var(--o,50% 40%)}
-#story .sc .fg{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);max-width:82%;max-height:46%;width:auto;filter:drop-shadow(0 6px 14px #000);animation:fg 1.2s both}
+#story .sc .fg{position:absolute;left:50%;top:40%;transform:translate(-50%,-50%);max-width:82%;max-height:46%;width:auto;filter:drop-shadow(0 6px 14px #000);animation:fg 1.2s both}
 #story .sc .shade{position:absolute;inset:0;background:linear-gradient(transparent 35%,rgba(0,0,0,.88) 72%)}
 #story .tx{position:relative;z-index:2;width:100%;padding:0 26px 120px;font-size:19px;line-height:1.9;text-align:center;font-family:"Noto Serif JP","Hiragino Mincho ProN",serif}
 #story .tx p{margin:0 0 .4em;opacity:0;animation:ln .9s forwards}
@@ -264,3 +264,5 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 @keyframes fg{from{opacity:0;transform:translate(-50%,-44%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%) scale(1)}}@keyframes ln{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){#story .sc .bg,#story .sc .fg,#story .tx p{animation-duration:.01s}}
 :root[data-skin=quest] .storybtn{display:flex}
+
+#story .sc .bg{background-position:center center!important;background-repeat:no-repeat}
