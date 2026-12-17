@@ -46,7 +46,7 @@ body:not([data-view=home]) header{padding-bottom:12px}
 </style>
 <header><div class="wrap">
   <div class="top">
-    <div><h1><span class="logo" aria-hidden="true">漢</span>漢字クエスト</h1><div id="sync">読み込み中…</div></div>
+    <div style="flex:1"><h1><span class="logo" aria-hidden="true">漢</span>漢字クエスト</h1><div id="sync">読み込み中…</div></div><button id="sndbtn" aria-label="音の設定" style="min-height:40px;min-width:44px;font-size:18px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--ink)">🔊</button>
   </div>
   <div class="cd"><div class="cdl">受検日まであと</div><div class="num" id="days">—</div><span class="cdd">下の「今日の目標」で受検日を決められる</span></div>
 </div></header>
@@ -262,6 +262,7 @@ mark{background:color-mix(in srgb,var(--acc) 18%,transparent);color:inherit;padd
 #subj .srow:first-child{margin-top:0}#subj .srow:last-child{margin-bottom:0} 
 </style>
 <script src="/data.js" defer></script>
+<script src="/sound.js" defer></script>
 <script src="/app.js" defer></script>
 </body>
 </html>

@@ -163,7 +163,7 @@ const coinsLeft=()=>{coinMig();return((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)
 function satNow(){const p=S.pf;if(!p)return 0;const d=Math.max(0,Math.round((new Date(today())-new Date(p.satDay||today()))/864e5));return Math.max(0,(p.sat==null?5:p.sat)-d)}
 function syncBest(){const p=S.pf;if(!p)return;const s=streak();if(s>(p.best||0)){p.best=s;p.t=Date.now();persist()}}
 const feedLeft=()=>{const p=S.pf,f=(p&&p.fd)||{};return Math.max(0,FEED_MAX-(f.d===today()?f.n||0:0))};
-function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);p.t=Date.now();persist();return true}
+function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);p.t=Date.now();persist();SND.se('feed');return true}
 function gauge(l,v,max,col,txt){return `<span>${l}</span><div class="g"><i style="width:${Math.min(100,v/max*100)}%;background:${col}"></i></div><span>${txt}</span>`}
 function renderPet(){
   const p=S.pf,el=$('#v-pet');if(!p){el.innerHTML='';return}
@@ -200,16 +200,16 @@ function checkEvo(){
   const p=S.pf;if(!p||!$('#evo').hidden||!$('#onb').hidden)return;dxDecide();const dx=dxGet(),st=petStage(p.love||0);
   if(dx&&dx.done&&!dx.shown){const D=PETS[p.pet];
     $('#evo').innerHTML=`<div class="evo-in"><div class="big">相棒が決まった！</div><div class="sm">10日間の勉強から、${esc(AXES.find(a=>a.pet===p.pet).n)}がいちばん高かったよ。<br>相棒は「${D.st[0]}」（${D.n}）！</div><img src="${petImg(p.pet,0)}" alt=""><div class="sm mut">${AXES.map((a,i)=>a.who+' '+dx.sc[i]+'点').join('　')}</div><button class="btn" id="dxok">よろしくね！</button></div>`;
-    $('#evo').hidden=false;return}
+    $('#evo').hidden=false;SND.se('evo');return}
   if(!isMys(p)&&st>(p.seen||0)){
     const D=PETS[p.pet];
     $('#evo').innerHTML=`<div class="evo-in"><div class="big">進化！</div><div class="sm">${esc(p.nick||D.st[st-1])} は ${D.st[st]} に進化した！</div><img src="${petImg(p.pet,st)}" alt=""><div class="sm mut">親密度 ${EVO[st]} に なったよ。いつも ありがとう！</div><button class="btn" id="evook">やったー！</button></div>`;
-    $('#evo').hidden=false;return}
+    $('#evo').hidden=false;SND.se('evo');return}
   const hs=heroStage();
   if(p.hseen==null){p.hseen=hs;p.t=Date.now();persist();return}
   if(hs>p.hseen){
     $('#evo').innerHTML=`<div class="evo-in"><div class="big">成長！</div><div class="sm">Lv.${HLV[hs]} に到達！ 主人公が「${HN[hs]}」に成長した！</div><img src="${heroImg(p.hero,0,hs)}" alt="" style="height:${heroH(230,{hero:p.hero},hs)}px;max-height:none"><div class="sm mut">学ぶほど、もっと大きくなるよ。</div><button class="btn" id="hgok">やったー！</button></div>`;
-    $('#evo').hidden=false}
+    $('#evo').hidden=false;SND.se('evo')}
 }
 $('#evo').addEventListener('click',e=>{
   if(e.target.closest('#dxok')){S.pf.dx.shown=1;S.pf.t=Date.now();persist();$('#evo').hidden=true;route();return}
@@ -280,7 +280,7 @@ $('#v-shop').addEventListener('click',e=>{
   const q=e.target.closest('[data-equip]');if(q){p.skin=+q.dataset.equip;p.t=Date.now();persist();renderShop();$('#shopmsg').textContent='着がえた！';return}
   const b=e.target.closest('[data-buy]');if(b){
     const sk=SKINS.find(x=>x.id===+b.dataset.buy);if(!sk||owns(sk.id)||coinsLeft()<sk.c)return;
-    p.spent=(p.spent||0)+sk.c;p.own=[...(p.own||[]),sk.id];p.skin=sk.id;p.t=Date.now();persist();renderShop();
+    p.spent=(p.spent||0)+sk.c;p.own=[...(p.own||[]),sk.id];p.skin=sk.id;p.t=Date.now();persist();SND.se('buy');renderShop();
     $('#shopmsg').textContent=`「${sk.n}」を手に入れた！`;$('#shero').classList.add('hop');
   }
 });
@@ -311,7 +311,7 @@ $('#lbm').addEventListener('click',e=>{
   if(e.target.closest('#lbget')&&lbGot==null){
     const p=S.pf,lb=Object.assign({n:0,d:''},p.lb);if(lb.d===today())return;
     const day=(lb.n%7)+1,c=day===7?rollGift():LB[day-1];
-    lb.n++;lb.d=today();p.lb=lb;p.bonus=(p.bonus||0)+c;lbFood=FOODLB[day]||0;if(lbFood)p.food=(p.food||0)+lbFood;p.t=Date.now();persist();lbGot=c;renderLB();return}
+    SND.se('coin');lb.n++;lb.d=today();p.lb=lb;p.bonus=(p.bonus||0)+c;lbFood=FOODLB[day]||0;if(lbFood)p.food=(p.food||0)+lbFood;p.t=Date.now();persist();lbGot=c;renderLB();return}
   if(e.target.closest('#lbok')){$('#lbm').hidden=true;route()}
 });
 
@@ -430,7 +430,7 @@ function startStage(st){
 function stageEnd(){
   const st=sess.stage,win=!sess.over,stars=sess.ng===0?3:sess.ng<=1?2:1,el=$('#qplay');
   let first=false;
-  if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;sess.first=first;persist()}
+  if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;sess.first=first;persist();SND.se(win?(st.boss?'boss':'clear'):'lose');if(first)setTimeout(()=>SND.se('coin'),1000)}
   first=sess.first;const nx=stageNext(st);
   el.innerHTML=`<div class="qonly qclear ${win?'win':'lose'}"><div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
    <div class="sm">${win?`${esc(st.name)}を倒した！`:'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
@@ -501,7 +501,7 @@ function buildAuto(P,n){
   if(list.length<n){const u=new Set(list.map(q=>q[0]));list=list.concat(shuffle(P.filter(q=>!u.has(q[0])&&status(q[0])!=='perfect')).slice(0,n-list.length))}
   return shuffle(list);
 }
-function startQuiz(list,again,x){sess=Object.assign({list,i:0,ok:0,ng:0,ans:null,again},x||{});$('#qmenu').hidden=true;$('#qplay').hidden=false;renderQ()}
+function startQuiz(list,again,x){sess=Object.assign({list,i:0,ok:0,ng:0,ans:null,again},x||{});$('#qmenu').hidden=true;$('#qplay').hidden=false;renderQ();bgmSync()}
 function renderQMenu(){
   $('#qchips').innerHTML=[['all','すべて'],...Object.entries(SUB)].map(([k,v])=>`<button data-s="${k}" aria-pressed="${qsub===k}">${v}</button>`).join('');
   const P=qpool(),due=P.filter(q=>isDue(q[0])),fresh=P.filter(q=>!S.it[q[0]]),weak=P.filter(q=>['redo','unsure'].includes(status(q[0])));
@@ -533,10 +533,10 @@ function renderQ(){
   <div class="row" style="margin-top:16px"><button id="qback">中断する</button></div>`;
 }
 $('#qplay').addEventListener('click',async e=>{
-  if(e.target.closest('#qback')){const wasSt=sess&&sess.stage;sess=null;if(wasSt){$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}$('#qplay').hidden=true;$('#qmenu').hidden=false;renderQMenu();renderHome();return}
+  if(e.target.closest('#qback')){const wasSt=sess&&sess.stage;sess=null;setTimeout(bgmSync,0);if(wasSt){$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}$('#qplay').hidden=true;$('#qmenu').hidden=false;renderQMenu();renderHome();return}
   if(e.target.closest('#qagain')){const l=sess.again();if(l.length)startQuiz(l,sess.again);return}
   const a=e.target.closest('[data-a]'),q=sess&&sess.list[sess.i];
-  if(a&&sess.ans===null){const ok=+a.dataset.a===q[4],sec=(Date.now()-(sess.t0||Date.now()))/1000;sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok,sec);{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
+  if(a&&sess.ans===null){const ok=+a.dataset.a===q[4],sec=(Date.now()-(sess.t0||Date.now()))/1000;sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok,sec);SND.se(ok?'ok':'ng');{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
     document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)';else if(b===a)b.style.borderColor='var(--ng)'});
     $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
@@ -544,7 +544,7 @@ $('#qplay').addEventListener('click',async e=>{
   if(e.target.closest('#qnext')){sess.i++;sess.ans=null;if(sess.stage&&sess.ng>=sess.hearts)sess.over=true;renderQ();return}
   if(e.target.closest('#sretry')){startStage(sess.stage);return}
   if(e.target.closest('#snext')){const nx=stageNext(sess.stage);if(nx)startStage(nx);return}
-  if(e.target.closest('#smap')){sess=null;$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}
+  if(e.target.closest('#smap')){sess=null;setTimeout(bgmSync,0);$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}
   if(e.target.closest('#qtut')){tutDraft=`この問題がよくわかりません。\n「${q[3]}」\n選択肢：${q[7].join('／')}\n答えは「${q[7][q[4]]}」`;location.hash='#tutor';return}
   if(e.target.closest('#qai')){const out=$('#qaiout'),btn=$('#qai');btn.disabled=true;out.className='ai';out.textContent='考え中…';
     try{out.textContent=await ai('explain',{q:q[3]+'\n選択肢：'+q[7].join('／'),a:q[7][q[4]],n:q[5],r:q[6]})}catch(err){out.textContent=err.message}
@@ -798,11 +798,11 @@ $('#v-friends').addEventListener('click',async e=>{
   if(b=g('[data-mk]')){const c=FR.inv;FR.inv=null;act('mk',{code:c,k:b.dataset.mk});return}
   if(b=g('[data-pay]')){const id=b.dataset.pay;try{const v=await frApi('pay',{room:id}),p=S.pf;
       if(p){p.co=[...(p.co||[]),id].slice(-30);if(v.got){p.bonus=(p.bonus||0)+100;p.food=(p.food||0)+1}p.t=Date.now();persist()}
-      FR.msg=v.got?'🪙100とごはん1をもらった！':'このごほうびは受け取り済み。'}catch(err){FR.msg=err.message}renderFriends();return}
-  if(b=g('[data-play]')){const r=FR.d.rooms.find(x=>x.id===b.dataset.play);if(!r)return;FR.play={room:r,qs:roomQs(r)};renderFriends();return}
-  if(g('#frback')){FR.play=null;await frLoad();renderFriends();return}
+      if(v.got)SND.se('coin');FR.msg=v.got?'🪙100とごはん1をもらった！':'このごほうびは受け取り済み。'}catch(err){FR.msg=err.message}renderFriends();return}
+  if(b=g('[data-play]')){const r=FR.d.rooms.find(x=>x.id===b.dataset.play);if(!r)return;FR.play={room:r,qs:roomQs(r)};renderFriends();bgmSync();return}
+  if(g('#frback')){FR.play=null;await frLoad();renderFriends();bgmSync();return}
   if(b=g('[data-fa]')){const P=FR.play,r=P.room,i=r.m[r.me].n,q=P.qs[i];if(!q||P.ans!==null)return;
-    const ok=+b.dataset.fa===q[4];P.ans=ok;grade(q[0],ok,(Date.now()-P.t0)/1000);
+    const ok=+b.dataset.fa===q[4];P.ans=ok;grade(q[0],ok,(Date.now()-P.t0)/1000);SND.se(ok?'ok':'ng');
     document.querySelectorAll('.chs button').forEach(x=>{x.disabled=true;if(+x.dataset.fa===q[4])x.style.borderColor='var(--ok)';else if(x===b)x.style.borderColor='var(--ng)'});
     let note='';try{const v=await frApi('ans',{room:r.id,i,ok:ok?1:0});P.room=Object.assign(v.room,{});}catch(err){note=`<div class="sm" style="color:var(--ng)">${esc(err.message)}（結果が相手に届かなかった）</div>`}
     $('#fres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解！ ボスに1ダメージ':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span>${note}</div>
@@ -843,11 +843,13 @@ function renderSettings(){
   <h3 class="qmh">学習</h3><div class="card"><h3>1日の目標問題数</h3><div class="row" style="gap:10px"><button class="gbtn" data-sg="-5" aria-label="5問減らす">−</button><b style="min-width:3.5em;text-align:center">${goal}問</b><button class="gbtn" data-sg="5" aria-label="5問増やす">＋</button></div></div>`;
   renderSyncCard();
   const ex=$('#examd');if(ex&&ex.value!==(S.exam||''))ex.value=S.exam||'';
-  $('#setmore').innerHTML=`<h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
+  $('#setmore').innerHTML=`<h3 class="qmh">サウンド</h3><div class="card"><div class="row" style="justify-content:space-between"><b>BGM</b><button id="sbgm" aria-pressed="${SND.cfg.bgm?1:0}">${SND.cfg.bgm?'ON':'OFF'}</button></div><div class="row" style="justify-content:space-between;margin-top:10px"><b>効果音</b><button id="sse" aria-pressed="${SND.cfg.se?1:0}">${SND.cfg.se?'ON':'OFF'}</button></div><div style="margin-top:12px"><label class="sm">音量<input type="range" id="svol" min="0" max="100" value="${Math.round(SND.cfg.vol*100)}" style="width:100%"></label></div><div class="sm mut" style="margin-top:6px">音は端末の中でつくっていて、通信はしない。画面を一度さわってから鳴る。</div></div><h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
   <h3 class="qmh">利用規約・ご案内</h3>${DOCS.map((d,i)=>`<details class="card lesson docs"><summary>${esc(d[0])}</summary>${d[1]}</details>`).join('')}
   <h3 class="qmh">アプリ情報</h3><div class="card"><div class="row" style="justify-content:space-between"><span>バージョン</span><b>${APP_VER}</b></div>${OPERATOR?`<div class="row" style="justify-content:space-between;margin-top:6px"><span>運営者</span><b>${esc(OPERATOR)}</b></div>`:''}<div class="sm mut" style="margin-top:8px">漢字クエストは、日本漢字能力検定協会とは関係のない非公式アプリです。「漢検」は同協会の登録商標です。</div><div class="row" style="margin-top:10px"><button id="setstory">ストーリーをもう一度見る</button></div></div>`;
 }
 $('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings();return}
+  if(e.target.closest('#sbgm')){SND.set('bgm',SND.cfg.bgm?0:1);if(SND.cfg.bgm)bgmSync();renderSettings();sndIcon();return}
+  if(e.target.closest('#sse')){SND.set('se',SND.cfg.se?0:1);renderSettings();sndIcon();if(SND.cfg.se)SND.se('ok');return}
   if(e.target.closest('#setstory')){playStory();return}
   if(e.target.closest('#wipe')){
     if(!confirm('学習記録・コイン・相棒・フレンドなど、すべてのデータを削除する。元に戻せない。本当に削除する？'))return;
@@ -861,7 +863,8 @@ $('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[d
     }catch(err){m.textContent='クラウドのデータを削除できなかった。通信を確認して、もう一度ためしてね。'}
   }
 });
-$('#v-settings').addEventListener('change',e=>{if(e.target.id==='setnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
+$('#v-settings').addEventListener('input',e=>{if(e.target.id==='svol')SND.set('vol',+e.target.value/100)});
+$('#v-settings').addEventListener('change',e=>{if(e.target.id==='svol')SND.se('ok');if(e.target.id==='setnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
 
 /* ========= ストーリー（オープニングムービー） ========= */
 const STORYKEY='kanji-story-seen';
@@ -878,17 +881,18 @@ function storyScenes(){
    {bg:map,fx:'brightness(.5)',o:'50% 50%',t:['<span class="ttl">漢字クエスト</span>','さあ、冒険のはじまりだ。'],end:1}];
 }
 let stTimer=null,stI=0,stScenes=[];
-function stClose(){clearTimeout(stTimer);$('#story').hidden=true;$('#story').innerHTML='';try{localStorage.setItem(STORYKEY,'1')}catch(e){}stBtn()}
+function stClose(){clearTimeout(stTimer);$('#story').hidden=true;$('#story').innerHTML='';bgmSync();try{localStorage.setItem(STORYKEY,'1')}catch(e){}stBtn()}
 function stBtn(){const b=$('#qstory');if(!b)return;let seen=0;try{seen=localStorage.getItem(STORYKEY)}catch(e){}b.classList.toggle('new',!seen)}
 function stShow(i){
   clearTimeout(stTimer);stI=i;if(i>=stScenes.length){stClose();return}
+  if(i>0)SND.se('page');
   const c=stScenes[i],last=!!c.end;
   $('#story').innerHTML=`<div class="sc"><div class="bg" style="background-image:${c.bg};filter:${c.fx};--o:${c.o}"></div>${c.fg?`<img class="fg ${c.fgcls||''}" src="${c.fg}" alt=""${c.fgh?` style="max-height:${c.fgh}"`:''}>`:''}<div class="shade"></div>
    <div class="tx">${c.t.map((l,j)=>`<p style="animation-delay:${.6+j*1.4}s">${l}</p>`).join('')}${last?'<button class="btn go" id="stgo" style="animation:ln .9s 3.4s both">はじめる</button>':''}</div></div>
    <button class="sk" id="stsk">${last?'とじる':'スキップ'}</button><div class="dots">${stScenes.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div>`;
   if(!last)stTimer=setTimeout(()=>stShow(i+1),Math.max(5200,2400+c.t.length*1800));
 }
-function playStory(){stScenes=storyScenes();$('#story').hidden=false;stShow(0)}
+function playStory(){stScenes=storyScenes();$('#story').hidden=false;bgmSync();stShow(0)}
 $('#story').addEventListener('click',e=>{if(e.target.closest('#stsk')||e.target.closest('#stgo')){stClose();return}if(stI<stScenes.length-1)stShow(stI+1)});
 $('#qstory').addEventListener('click',playStory);stBtn();
 
@@ -958,13 +962,16 @@ function renderRecord(){
 /* ========= ルーティング ========= */
 const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings','skin','weak','record'];
 const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'||v==='weak'||v==='record'?'home':v==='skin'?'shop':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+function bgmSync(){
+  const v=location.hash.slice(1),story=!$('#story').hidden,fight=(v==='quiz'&&sess&&!$('#qplay').hidden)||(v==='friends'&&FR.play&&!FR.play.done);
+  SND.bgm(story?'story':fight?'battle':'field')}
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
   if(v==='home')renderHome();if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
   if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();if(v==='skin')renderSkin();if(v==='weak')renderWeak();if(v==='record')renderRecord();
-  syncBest();checkEvo();
+  syncBest();checkEvo();bgmSync();
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 setSync('この端末に保存中');
@@ -1027,3 +1034,9 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exa
   finally{maybeOnb();checkLogin();if(canPush)frLoad()}
 })();
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
+
+/* ========= 音（BGM・効果音）のきりかえ ========= */
+function sndIcon(){const b=$('#sndbtn');if(b)b.textContent=SND.cfg.bgm||SND.cfg.se?'🔊':'🔇'}
+$('#sndbtn').addEventListener('click',()=>{const on=SND.cfg.bgm||SND.cfg.se;SND.set('bgm',on?0:1);SND.set('se',on?0:1);if(!on){bgmSync();SND.se('ok')}sndIcon();if(location.hash==='#settings')renderSettings()});
+document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b||b.id==='sndbtn'||b.matches('.opt,[data-a],[data-fa]'))return;SND.se('tap')},true);
+sndIcon();bgmSync();
