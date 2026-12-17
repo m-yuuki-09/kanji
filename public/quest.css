@@ -270,3 +270,15 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 .hmap{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:4px}.hm{display:block;aspect-ratio:1;border-radius:3px;background:#2b241d}
 .hm.h1{background:#5a4320}.hm.h2{background:#9a6a24}.hm.h3{background:#d98d26}.hm.h4{background:#f6b552}.hm.h-{background:transparent}
 .wkbars{display:flex;align-items:flex-end;justify-content:space-between;gap:6px;height:130px}.wb{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px}.wb i{display:block;width:70%;background:linear-gradient(#f6b552,#e8892a);border-radius:3px 3px 0 0}.wb small{color:var(--mut);font-size:11px}
+
+:root[data-skin=quest] .storybtn{min-height:56px;margin-top:10px}:root[data-skin=quest] .storybtn .sbimg{width:72px}:root[data-skin=quest] .storybtn small{display:none}
+:root[data-skin=quest] .qstat{margin:10px 0 0}:root[data-skin=quest] .qparty{margin:6px 0 4px}
+:root[data-skin=quest] .qcont{display:block;width:100%;min-height:72px;margin:10px 0 0;padding:10px 14px;text-align:center}
+.qcont .cl{display:block;font-size:22px;letter-spacing:.06em}.qcont small{display:block;margin-top:3px;font-size:12px;opacity:.85}
+:root[data-skin=quest] .qsub{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0 12px}:root[data-skin=quest] .qsub button{min-height:48px;font-size:14px;font-family:inherit;background:#2b2116;border:1.5px solid #6b5b4b;color:#f2c27a;border-radius:6px}
+.qmh{margin:18px 0 6px;font-size:14px;color:#f6b552;letter-spacing:.1em}.qmh::before{content:"◆ "}
+:root[data-skin=quest] .qm .quick{margin:0 0 4px}:root[data-skin=quest] .qm .quick a{flex-direction:row;align-items:center;gap:12px;padding:10px 12px}
+:root[data-skin=quest] .qm .quick .ic{width:36px;height:36px}:root[data-skin=quest] .qm .quick .tx b{font-size:15px}:root[data-skin=quest] .qm .quick .tx small{font-size:11px}
+.qm .quick a:nth-child(5) .ic{background:#2b2116;color:#f2a33a}
+
+.docs h4{margin:14px 0 4px;color:#f6b552;font-size:14px}.docs p,.docs li{font-size:13px;line-height:1.8}.docs ul{margin:4px 0;padding-left:1.2em}

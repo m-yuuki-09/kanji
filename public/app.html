@@ -83,34 +83,26 @@ nav.tabs a[aria-current]{color:var(--acc)}
 
 <section class="view" id="v-home">
   <button class="qonly storybtn" id="qstory" aria-label="ストーリーを見る"><span class="sbimg"></span><span class="sbt"><b>ストーリー 〜無字の王〜</b><small>約40秒のオープニングムービー</small></span><span class="sbp">▶</span></button>
-  <div class="qonly qtitle"><b>漢字クエスト</b><span>〜 合格の塔 〜</span><small>4級から1級まで、読み・書き取り・四字熟語を冒険しながら</small></div>
   <div class="qonly qstat" id="qstat"></div>
-  <div class="qonly card qtower" id="qtower"></div>
   <div class="qonly qparty" id="qparty"></div>
+  <button class="qonly btn qcont" id="qcont"></button>
+  <div class="qonly qsub"><button id="qgo">⚔ おまかせ出題（20問）</button><button id="qfr">👥 フレンド・共闘</button></div>
   <div class="qonly card" id="qquests"></div>
-  <button class="qonly btn qgo" id="qgo">⚔ ダンジョンへ潜る</button>
-  <div class="card" id="goalcard"></div>
-  <h2 class="qonly">冒険メニュー</h2>
-  <div class="quick" id="quick"></div>
-  <div class="stats" id="stats"></div>
-  <div class="card soft" id="phase"></div>
-  <div class="card" id="weekcard"></div>
+  <div class="qonly card qtower" id="qtower"></div>
+  <div class="qonly qm" id="quick"></div>
   <div class="card" id="timecard">
-    <div class="row" style="justify-content:space-between"><h3>学習時間</h3><span class="mut sm" id="hrs"></span></div>
-    <div class="bar" style="margin:10px 0"><i id="hbar" style="width:0"></i></div>
-    <div class="row">
+    <div class="row" style="justify-content:space-between"><h3>修行タイマー</h3><span class="mut sm" id="hrs" hidden></span></div>
+    <div class="bar" hidden><i id="hbar" style="width:0"></i></div>
+    <div class="row" style="margin-top:8px">
       <button class="btn" id="timer">タイマー開始</button>
       <button data-add="15">+15分</button><button data-add="30">+30分</button><button data-add="60">+60分</button>
     </div>
-    <p class="mut sm" style="margin:8px 0 0">目標は合計900時間（1日平均2.5時間）。テキストや講座で勉強した時間もここに足していく。</p>
+    <p class="mut sm" style="margin:8px 0 0">本やノートで勉強した時間を記録すると、今日のクエスト「30分の修行」に反映される。</p>
   </div>
-  <h2>理解度の内訳</h2>
-  <div class="card" id="overall"></div>
-  <h2>級別</h2>
-  <p class="mut sm" style="margin-top:-6px">合格の目安は、4級〜準2級が約70%、2級以上が約80%（協会の公表）。</p>
-  <div class="card" id="subj"></div>
-  <h2>級ごとの進め方</h2>
-  <div id="road"></div>
+  <div id="oldhome" hidden>
+    <div class="card" id="goalcard"></div><div class="stats" id="stats"></div><div class="card soft" id="phase"></div><div class="card" id="weekcard"></div>
+    <div class="card" id="overall"></div><div class="card" id="subj"></div><div id="road"></div>
+  </div>
 </section>
 
 <section class="view" id="v-learn">
@@ -164,6 +156,7 @@ nav.tabs a[aria-current]{color:var(--acc)}
   <h2>受検日</h2>
   <div class="card soft"><label class="sm" style="display:flex;gap:10px;align-items:center">受検日<input type="date" id="examd" aria-label="受検日" style="flex:1;min-height:42px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)"></label><div class="sm mut" style="margin-top:6px">決めると、ホームに「受検日まであと◯日」が出る。日程は日本漢字能力検定協会の発表で確認してください。</div></div>
   <div id="synccard"></div>
+  <div id="setmore"></div>
 </section>
 
 <section class="view" id="v-write">

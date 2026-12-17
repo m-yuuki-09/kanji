@@ -51,7 +51,8 @@ function cleanProfile(p) {
 async function profiles(codes) {
   if (!codes.length) return [];
   const rows = await redis.mget(...codes.map((c) => `${P}pr:${c}`));
-  return codes.map((c, i) => ({ code: c, ...(rows[i] && typeof rows[i] === 'object' ? rows[i] : { nick: '' }) }));
+  // 削除済みの相手は一覧に出さない
+  return codes.map((c, i) => (rows[i] && typeof rows[i] === 'object' ? { code: c, ...rows[i] } : null)).filter(Boolean);
 }
 
 const isMember = (room, me) => room && room.m && room.m[me];
@@ -80,6 +81,11 @@ export async function POST(req) {
   const a = String(b.a || '');
   const to = String(b.code || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+  if (a === 'wipe') { // アカウントのフレンド情報をすべて消す
+    for (const f of arr(await redis.smembers(`${P}fl:${me}`))) { await redis.srem(`${P}fl:${f}`, me); await redis.srem(`${P}rq:${f}`, me); }
+    await redis.del(`${P}fl:${me}`, `${P}rq:${me}`, `${P}bl:${me}`, `${P}pr:${me}`, `${P}rl:${me}`, `${P}fc:${sid}`);
+    return J({ ok: true });
+  }
   if (b.p) await redis.set(`${P}pr:${me}`, cleanProfile(b.p));
 
   if (a === 'req') {

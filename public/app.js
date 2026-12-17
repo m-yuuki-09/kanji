@@ -33,7 +33,8 @@ try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.it)S=Object.as
 if(S.ver!==3){if(!S.ver||S.ver<2){S.mock=[];S.it={}}S.mp={};S.ver=3}
 let ft=null,canPush=false,aiOn=false,sid=null;
 try{sid=localStorage.getItem(SIDKEY)}catch(e){}
-function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+let WIPED=0;
+function saveLocal(){if(WIPED)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 function persist(){saveLocal();clearTimeout(ft);ft=setTimeout(flush,1500)}
 async function flush(){
   if(!canPush||!sid)return;
@@ -97,8 +98,11 @@ function renderHome(){
     <div class="bar" style="margin-bottom:12px"><i style="width:${Math.min(100,done/goal*100)}%"></i></div>
     <button class="btn" id="goauto" style="width:100%;min-height:52px;font-size:17px">おまかせ出題で始める</button>`;
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
-  $('#quick').innerHTML=[['map','ワールドマップ',`ダンジョン ${stages().length}か所・敵ごとの固定問題`,0],['quiz','一問一答',`4択 ${Q.length}問`,dq],['cards','暗記カード',`四字熟語・熟字訓 ${CL.length+N.length}枚`,dc],['write','書き取り',`${W.length}問`,0],['learn','入門講義',`全${L.length}講`,0],['mock','模擬試験','級ごとに20問・40問',0],['tutor','AI家庭教師','わからないことを質問できる',0],['shop','ショップ',`🪙${coinsLeft()} ・ スキンを買う`,0],['skin','着せかえ','持っているスキンを着がえる',0],['weak','弱点分析','苦手な分野と問題がわかる',0],['record','学習記録','カレンダー・合計・模試の結果',0],['pet','相棒の育成',`🪙${coinsLeft()} ・ ごはんをあげよう`,sat0()]]
-    .map(([k,t,sub,d])=>`<a href="#${k}"><span class="ic">${svg(k)}</span><span class="tx"><b>${t}</b><small>${sub}</small></span>${d?`<span class="badge">復習 ${d}</span>`:''}</a>`).join('');
+  const G=[['冒険',[['map','ワールドマップ','敵を倒して進む',0],['quiz','一問一答','4択の問題',dq],['write','書き取り','書いて覚える',0],['cards','暗記カード','四字熟語・熟字訓',dc],['mock','模擬試験','級ごとに20・40問',0]]],
+    ['育てる',[['pet','相棒',`ごはん ${(S.pf&&S.pf.food)||0}個`,sat0()],['skin','着せかえ','主人公の服を変える',0],['shop','ショップ',`🪙${coinsLeft()}`,0]]],
+    ['ふり返る',[['weak','弱点分析','苦手がわかる',0],['record','学習記録','カレンダー・合計',0]]],
+    ['まなぶ',[['learn','入門講義',`全${L.length}講`,0],['tutor','AI家庭教師','質問できる',0]]]];
+  $('#quick').innerHTML=G.map(([t,it])=>`<h3 class="qmh">${t}</h3><div class="quick">${it.map(([k,t2,sub,d])=>`<a href="#${k}"><span class="ic">${svg(k)}</span><span class="tx"><b>${t2}</b><small>${sub}</small></span>${d?`<span class="badge">${k==='quiz'||k==='cards'?'復習 '+d:'！'}</span>`:''}</a>`).join('')}</div>`).join('');
   renderQuest();
   const due=ALLITEMS().filter(x=>isDue(x[0])).length;
   $('#stats').innerHTML=`<div><b>${done}</b><span class="sm mut">今日解いた数</span></div><div><b>${due}</b><span class="sm mut">復習待ち</span></div><div><b>${streak()}</b><span class="sm mut">連続日数</span></div>`;
@@ -442,7 +446,9 @@ function questLv(){let exp=Object.values(S.ok).reduce((a,b)=>a+b,0)*10+Object.va
   let lv=1,need=100;while(exp>=need){exp-=need;lv++;need=100+lv*40}return{lv,exp,need}}
 function floorInfo(){return FLOORS.map(k=>{const it=Q.filter(q=>q[1]===k),c=counts(it),got=c.ok+c.perfect;return{k,tot:it.length,got,p:it.length?got/it.length:0}})}
 const sat0=()=>S.pf&&satNow()===0?1:0;
+function nextStage(){for(const a of AREAS){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
 function renderQuest(){
+  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}（${SUB[n.a.k]}・${n.st.size}問）</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
   const days=daysLeft(),st=streak(),L=questLv();
   $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv} ${days===null?'':' ・ 受検日まであと'+days+'日'}</span>`;
   const F=floorInfo();let cur=F.findIndex(f=>f.p<.6);const boss=cur<0;if(boss)cur=F.length;
@@ -461,6 +467,7 @@ function renderQuest(){
     ${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span></div>`).join('')}`;
 }
 $('#v-home').addEventListener('click',e=>{
+  if(e.target.closest('#qcont')){const n=nextStage();if(n)startStage(n.st);else location.hash='#mock';return}
   if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q,20));return}
   const b=e.target.closest('[data-fl]');if(!b)return;
   if(b.dataset.fl==='boss'){location.hash='#mock';return}
@@ -803,14 +810,57 @@ $('#v-friends').addEventListener('click',async e=>{
   if(g('#frnext')){const P=FR.play;if(P.room.m[P.room.me].n>=P.room.n||P.room.status!=='open')P.done=1;renderFriends();return}
 });
 
+/* ========= 利用規約・各種案内 ========= */
+const APP_VER='2026.12.17',OPERATOR='',CONTACT='';
+const DOCS=[
+['利用規約',`<p class="sm mut">施行日：2026年12月17日</p>
+<h4>第1条（適用）</h4><p>この規約は、「漢字クエスト」（以下「本アプリ」）の利用条件を定めるものです。本アプリを使うときは、この規約に同意したものとみなします。</p>
+<h4>第2条（本アプリについて）</h4><ul><li>本アプリは、漢字の学習をゲーム形式で続けやすくするための学習支援アプリです。</li><li>本アプリは、公益財団法人日本漢字能力検定協会（以下「協会」）とは無関係の非公式アプリです。協会が運営・監修・推奨しているものではありません。</li><li>「漢検」「日本漢字能力検定」は協会の商標または登録商標です。本アプリでは、学習の目標となる試験の名前を示すためにだけ使っています。</li></ul>
+<h4>第3条（問題と学習効果）</h4><ul><li>本アプリの問題は、すべてオリジナルです。過去に出題された問題や、市販の問題集の問題ではありません。</li><li>各問題の級の割り当て・読み・解説・用例は、制作者の判断で作ったものです。公式の級別漢字表や試験の出題範囲、出題形式、採点基準と一致することは保証しません。</li><li>問題や解説に誤りがあるかもしれません。大事な内容は、辞書や協会の公式情報で確認してください。</li><li>本アプリの利用で、検定に合格することや、点数・級が上がることを保証するものではありません。</li><li>受検日、申込方法、検定料、合格基準などの最新情報は、必ず協会の公式サイトで確認してください。</li></ul>
+<h4>第4条（利用できる人）</h4><p>未成年の方は、保護者の方と内容を確認したうえで使ってください。フレンド機能とAI家庭教師は、特に保護者の方の目の届くところで使うことをおすすめします。</p>
+<h4>第5条（データの保存と同期コード）</h4><ul><li>学習の記録は、まずお使いの端末のブラウザに保存されます。</li><li>クラウド同期が使える場合は、記録がサーバーにも保存されます。「同期コード」は、あなたのデータを呼び出すための鍵です。他人に教えないでください。コードを知っている人は、あなたの記録を読み込めてしまいます。</li><li>ブラウザのデータ消去、端末の故障や紛失、同期コードの紛失などで記録が失われても、制作者は復元できません。</li></ul>
+<h4>第6条（フレンド・共闘機能）</h4><ul><li>フレンドコードは、友だちと遊ぶための公開用のコードです。同期コードとは別物です。</li><li>フレンドに見える情報は、ニックネーム、レベル、連続日数、正答率、主人公と相棒の見た目だけです。</li><li>次のことは禁止です：他人を傷つけるニックネームの使用、嫌がらせ、しつこい申請、電話番号・住所・学校名などの個人情報のやり取りの誘導、なりすまし。</li><li>共闘の結果は、各自の端末からの申告をもとにしています。不正な申告で結果をゆがめないでください。</li><li>いやな相手は、いつでも削除・ブロックできます。ブロックは相手に通知されません。</li></ul>
+<h4>第7条（AI家庭教師・AIの解説）</h4><ul><li>AI家庭教師とAIの解説は、人工知能が自動で答えを作っています。誤った内容や不正確な内容を答えることがあります。</li><li>入力した質問などの内容は、回答を作るために外部のAI提供事業者に送信されます。名前・住所・電話番号・学校名など、個人を特定できる情報は入力しないでください。</li><li>AIの回答をもとに行った行動の結果について、制作者は責任を負いません。</li></ul>
+<h4>第8条（ゲーム内のコインなど）</h4><ul><li>コイン、ごはん、スキンなどは、ゲーム内だけで使える仮想のものです。現金や他のサービスのポイントとの交換はできず、財産的な価値もありません。</li><li>現在、本アプリに課金はありません。</li><li>ゲームのバランス調整や不具合の修正のために、獲得量、必要な数、ステージの内容などを予告なく変えることがあります。</li></ul>
+<h4>第9条（禁止事項）</h4><ul><li>法令や公序良俗に反する行為</li><li>サーバーやネットワークに過度な負荷をかける行為、不正アクセス、サービスの運営を妨げる行為</li><li>他人の同期コードを使って他人のデータを読み込む・書き換える行為</li><li>本アプリの問題・文章・画像を、許可なく大量にコピーして配ったり、販売したりする行為</li><li>その他、制作者が不適切と判断する行為</li></ul>
+<h4>第10条（免責）</h4><ul><li>制作者は、本アプリが常に正常に動くこと、エラーがないこと、データが失われないことを保証しません。</li><li>本アプリの利用や利用できなかったことで生じた損害について、制作者は、法令上認められる範囲で責任を負いません。</li></ul>
+<h4>第11条（サービスの変更・終了）</h4><p>制作者は、予告なく本アプリの内容を変えたり、一部の機能やサービス全体を止めたり、終了したりすることがあります。</p>
+<h4>第12条（規約の変更）</h4><p>この規約は、必要に応じて変更します。変更後に本アプリを使い続けた場合は、変更後の規約に同意したものとみなします。</p>
+<h4>第13条（準拠法）</h4><p>この規約は日本法に従います。</p>`],
+['プライバシー（データの扱い）',`<h4>保存する情報</h4><ul><li>学習の記録（解いた問題の結果・日ごとの問題数と時間・ステージの進み具合・模擬試験の結果）</li><li>ニックネーム、主人公の性別、スキン、相棒の状態、コインやごはんの数</li><li>受検日、1日の目標問題数</li><li>同期コード、フレンドコード、フレンドと申請の一覧、共闘の記録</li></ul>
+<h4>保存する場所</h4><ul><li>端末のブラウザ（localStorage）</li><li>クラウド同期が有効な場合：外部のデータベースサービス（Upstash Redis）。サーバーは Vercel 上で動いています。</li></ul>
+<h4>外部への送信</h4><ul><li>AI家庭教師・AIの解説を使うときだけ、質問の内容と、関係する問題の文章が、AI提供事業者（Anthropic）に送られます。</li><li>広告配信や、利用状況を追跡する仕組みは入れていません。</li></ul>
+<h4>他の人に見える情報</h4><p>フレンドになった人には、ニックネーム、レベル、連続日数、正答率、主人公と相棒の見た目が見えます。それ以外の記録は見えません。同期コードは、誰にも見えません。</p>
+<h4>データの削除</h4><ul><li>この端末のデータは、ブラウザのサイトデータを消すと消えます。</li><li>クラウドに保存したデータは、設定の「データを削除する」で、自分で消せます。フレンド・申請・共闘の情報もあわせて消えます。</li><li>削除すると元に戻せません。他の端末にあるデータは、その端末で別に消す必要があります。</li></ul>
+<h4>お問い合わせ</h4><p class="sm">${CONTACT?esc(CONTACT):'お問い合わせ窓口は、現在準備中です。'}</p>`],
+['このアプリについての注意',`<ul><li><b>非公式です。</b>日本漢字能力検定協会とは関係がありません。</li><li><b>問題はオリジナルです。</b>過去問ではありません。級の分け方は目安で、公式の級別漢字表とは異なることがあります。</li><li>実際の試験とは、問題の形式・難しさ・量・時間配分が違います。</li><li>最新の試験情報は、必ず協会の公式サイトで確認してください。</li><li>「合格の目安」（4級〜準2級が約70%、2級以上が約80%）は、協会が公表している目安をもとにした、ゲーム内の目標です。</li><li>解説に気になる点があったら、AI家庭教師に聞くか、辞書で確かめてください。</li></ul>`],
+['フレンドと安全のルール',`<ul><li>ニックネームに、本名・学校名・住所などを使わないでください。</li><li>知らない人のフレンドコードに、むやみに申請しないでください。</li><li>フレンドコードを SNS などに公開すると、知らない人から申請が来ることがあります。教えるのは、安心できる友だちだけにしましょう。</li><li>いやなことがあったら、その相手を「削除」または「ブロック」してください。ブロックすると、フレンドから外れ、相手からの申請も届きません（相手には通知されません）。</li><li>共闘の問題は、自分の力で解いて楽しみましょう。</li></ul>`],
+['AI家庭教師について',`<ul><li>人工知能が答えています。まちがうことがあります。</li><li>個人を特定できる情報は入力しないでください。</li><li>入力した内容は、回答を作るために外部のAI提供事業者に送信されます。</li><li>医療・法律・お金などの相談には使わないでください。</li><li>過去問の問題文を出すことはしません。</li></ul>`]];
+
 function renderSettings(){
   const p=S.pf||{},goal=S.goal||30;
-  $('#setmain').innerHTML=`<div class="card"><h3>ニックネーム</h3><input id="setnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="ぼうけんしゃ" aria-label="ニックネーム" style="width:100%;min-height:46px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);color:var(--ink)"><div class="sm mut" style="margin-top:6px">フレンドにも表示される。</div></div>
-  <div class="card"><h3>1日の目標問題数</h3><div class="row" style="gap:10px"><button class="gbtn" data-sg="-5" aria-label="5問減らす">−</button><b style="min-width:3.5em;text-align:center">${goal}問</b><button class="gbtn" data-sg="5" aria-label="5問増やす">＋</button></div></div>`;
+  $('#setmain').innerHTML=`<h3 class="qmh">プロフィール</h3><div class="card"><h3>ニックネーム</h3><input id="setnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="ぼうけんしゃ" aria-label="ニックネーム" style="width:100%;min-height:46px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);color:var(--ink)"><div class="sm mut" style="margin-top:6px">フレンドにも表示される。本名や学校名は使わないでね。</div></div>
+  <h3 class="qmh">学習</h3><div class="card"><h3>1日の目標問題数</h3><div class="row" style="gap:10px"><button class="gbtn" data-sg="-5" aria-label="5問減らす">−</button><b style="min-width:3.5em;text-align:center">${goal}問</b><button class="gbtn" data-sg="5" aria-label="5問増やす">＋</button></div></div>`;
   renderSyncCard();
   const ex=$('#examd');if(ex&&ex.value!==(S.exam||''))ex.value=S.exam||'';
+  $('#setmore').innerHTML=`<h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
+  <h3 class="qmh">利用規約・ご案内</h3>${DOCS.map((d,i)=>`<details class="card lesson docs"><summary>${esc(d[0])}</summary>${d[1]}</details>`).join('')}
+  <h3 class="qmh">アプリ情報</h3><div class="card"><div class="row" style="justify-content:space-between"><span>バージョン</span><b>${APP_VER}</b></div>${OPERATOR?`<div class="row" style="justify-content:space-between;margin-top:6px"><span>運営者</span><b>${esc(OPERATOR)}</b></div>`:''}<div class="sm mut" style="margin-top:8px">漢字クエストは、日本漢字能力検定協会とは関係のない非公式アプリです。「漢検」は同協会の登録商標です。</div><div class="row" style="margin-top:10px"><button id="setstory">ストーリーをもう一度見る</button></div></div>`;
 }
-$('#v-settings').addEventListener('click',e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings()}});
+$('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings();return}
+  if(e.target.closest('#setstory')){playStory();return}
+  if(e.target.closest('#wipe')){
+    if(!confirm('学習記録・コイン・相棒・フレンドなど、すべてのデータを削除する。元に戻せない。本当に削除する？'))return;
+    if(!confirm('最終確認：この端末とクラウドのデータを消して、最初の状態に戻す。よろしい？'))return;
+    const m=$('#wipemsg');m.textContent='削除中…';
+    try{
+      if(sid&&canPush){try{await frApi('wipe')}catch(err){}const r=await fetch('/api/sync?id='+sid,{method:'DELETE'});if(!r.ok)throw new Error('cloud')}
+      clearTimeout(ft);canPush=false;WIPED=1;
+      for(const k of [KEY,SIDKEY,TKEY,MKEY,STORYKEY])try{localStorage.removeItem(k)}catch(err){}
+      location.reload();
+    }catch(err){m.textContent='クラウドのデータを削除できなかった。通信を確認して、もう一度ためしてね。'}
+  }
+});
 $('#v-settings').addEventListener('change',e=>{if(e.target.id==='setnick'&&S.pf){S.pf.nick=e.target.value.trim().slice(0,12);S.pf.t=Date.now();persist()}});
 
 /* ========= ストーリー（オープニングムービー） ========= */
@@ -963,7 +1013,7 @@ $('#synccard').addEventListener('click',async e=>{
 });
 if(S.pf){dxGet();if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
-$('#qgo').insertAdjacentHTML('afterend','<button class="qonly btn qfr" id="qfr">👥 フレンド・共闘</button>');$('#qfr').addEventListener('click',()=>{location.hash='#friends'});
+$('#qfr').addEventListener('click',()=>{location.hash='#friends'});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{
   try{

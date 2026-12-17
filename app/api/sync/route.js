@@ -17,6 +17,14 @@ export async function GET(req) {
   return Response.json({ data: data || null });
 }
 
+export async function DELETE(req) {
+  const id = idOf(req);
+  if (!id) return Response.json({ error: 'bad id' }, { status: 400 });
+  if (!redis) return Response.json({ error: 'sync disabled' }, { status: 503 });
+  await redis.del(key(id));
+  return Response.json({ ok: true });
+}
+
 export async function PUT(req) {
   const id = idOf(req);
   if (!id) return Response.json({ error: 'bad id' }, { status: 400 });
