@@ -25,7 +25,7 @@ document.querySelectorAll('#tabs a').forEach(a=>{const k=a.getAttribute('href').
 /* ========= 状態 ========= */
 let S={it:{},mins:{},cnt:{},ok:{},goal:30,gt:0,mock:[],pf:null,mp:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.it)S=Object.assign(S,r)}catch(e){}
-if(S.ver!==2){S.ver=2;S.mock=[];S.it={};S.mp={}}
+if(S.ver!==3){if(!S.ver||S.ver<2){S.mock=[];S.it={}}S.mp={};S.ver=3}
 let ft=null,canPush=false,aiOn=false,sid=null;
 try{sid=localStorage.getItem(SIDKEY)}catch(e){}
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -348,37 +348,45 @@ $('#v-tutor').addEventListener('input',e=>{if(e.target.id==='tq')tutDraft=e.targ
 
 /* ========= ワールドマップ・ダンジョン（敵ごとに固定の問題） ========= */
 const AREAS=[
- {k:'k4',nm:'はじまりの筆の里',x:.50,y:.775,bs:['golem','書庫の守護者 ルーンゴーレム']},
- {k:'k3',nm:'部首の港町',x:.80,y:.625,bs:['minotaur','迷宮の戦士 ミノタウロス']},
- {k:'p2',nm:'熟語の古城',x:.15,y:.50,bs:['e_pk','紫紺の騎士']},
- {k:'k2',nm:'常用の水晶殿',x:.49,y:.40,bs:['e_crys','水晶の守護者']},
- {k:'p1',nm:'難読の城塞',x:.15,y:.245,bs:['e_fd','灼熱の炎竜']},
- {k:'k1',nm:'蒼穹の字宮',x:.52,y:.115,bs:['e_gk','天空の黄金騎士']},
+ {k:'k4',nm:'はじまりの筆の里',x:.50,y:.775},
+ {k:'k3',nm:'部首の港町',x:.80,y:.625},
+ {k:'p2',nm:'熟語の古城',x:.15,y:.50},
+ {k:'k2',nm:'常用の水晶殿',x:.49,y:.40},
+ {k:'p1',nm:'難読の城塞',x:.15,y:.245},
+ {k:'k1',nm:'蒼穹の字宮',x:.52,y:.115},
  {k:'boss',nm:'漢の頂',x:.87,y:.195}
 ];
-const EN={5:[['e_ghost','ゴースト']],8:[['e_imp','ファイアインプ']],10:[['e_liz','ゴールデンリザード'],['golem','ルーンゴーレム']],12:[['e_dk','暗黒騎士']],15:[['e_rk','紅蓮の守護騎士']]};
-const PAT=[5,8,10,10,12,15];
+/* 敵の絵：行（r1〜r5）ごとに 弱い・中くらい・ボス の3体。1ワールド＝弱い敵8体＋中くらいの敵7体＋ボス1体 */
+const ESET={
+ r1:[['r1c1','炎の仔竜'],['r1c2','紅蓮の守護騎士'],['r1c3','業火の魔竜王']],
+ r2:[['r2c1','ルーンゴーレム'],['r2c2','ラビリンスミノタウロス'],['r2c3','水晶城の白竜']],
+ r3:[['r3c1','影の刺客'],['r3c2','紫紺の暗黒騎士'],['r3c3','闇の覇王']],
+ r4:[['r4c1','黄金トカゲ'],['r4c2','黄金の槍騎士'],['r4c3','黄金竜']],
+ r5:[['r5c1','フードゴースト'],['r5c2','紫水晶の結晶体'],['r5c3','結晶の魔導王']]};
+const AREASET={k4:'r4',k3:'r2',p2:'r3',k2:'r5',p1:'r1',k1:'r4'};
+const NW=8,NM=7,QW=2,QMD=3;
 let STG=null;
+const sid2=(k,n)=>k+'-'+(100+n);
 function stages(){
   if(STG)return STG;STG=[];
   for(const a of AREAS){if(a.k==='boss')continue;
     const un=[];Q.forEach(q=>{if(q[1]===a.k&&!un.includes(q[2]))un.push(q[2])});
-    const items=un.flatMap(u=>Q.filter(q=>q[1]===a.k&&q[2]===u));
-    let r=items.length,sz=[],n=0;
-    while(r>=11){const x=PAT[n++%PAT.length];sz.push(x);r-=x}
-    if(r<9&&sz.length>1)r+=sz.pop();
-    sz.push(r);let p=0,ei=0;
-    sz.forEach((c,i)=>{
-      const boss=i===sz.length-1,pick=EN[c]||EN[c>12?15:c>10?12:c>8?10:c>5?8:5];
-      const e=boss?a.bs:pick[ei++%pick.length];
-      STG.push({id:a.k+'-'+(i+1),area:a.k,n:i+1,boss,ids:items.slice(p,p+c).map(q=>q[0]),size:c,h:boss?5:c<=8?3:c<=12?4:5,img:e[0],name:e[1],rank:boss?'ボス':c>=12?'強敵':'通常'});
-      p+=c});
+    const items=un.flatMap(u=>Q.filter(q=>q[1]===a.k&&q[2]===u)),E=ESET[AREASET[a.k]];
+    let p=0;
+    for(let n=1;n<=NW+NM+1;n++){
+      const t=n<=NW?0:n<=NW+NM?1:2,c=t===0?QW:t===1?QMD:0;let ids;
+      if(t<2){ids=items.slice(p,p+c);p+=c}
+      else{ids=items.slice(p);const have=new Set(ids.map(q=>q[0]));// ボスは残りの問題＋これまでの総復習で5問
+        for(let j=3;ids.length<5&&j<items.length;j+=8){if(!have.has(items[j][0])){have.add(items[j][0]);ids.push(items[j])}}}
+      const boss=t===2;
+      STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,h:boss?3:2,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
+    }
   }
   return STG;
 }
 const mpOf=id=>(S.mp&&S.mp[id])||{c:0,s:0,n:0};
 const stageNext=st=>stages().find(x=>x.area===st.area&&x.n===st.n+1);
-const stageOpen=st=>st.n===1||mpOf(st.area+'-'+(st.n-1)).c>0;
+const stageOpen=st=>st.n===1||mpOf(sid2(st.area,st.n-1)).c>0;
 const areaProg=a=>{const ss=stages().filter(x=>x.area===a.k);return{ss,done:ss.filter(x=>mpOf(x.id).c>0).length}};
 const curArea=()=>AREAS.find(a=>a.k!=='boss'&&areaProg(a).done<areaProg(a).ss.length)||AREAS[5];
 let mapSel=null;
@@ -392,7 +400,7 @@ function renderMap(){
   let panel='';
   if(sel.k!=='boss'){const p=areaProg(sel);
     panel=`<div class="wpanel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${sel.nm}</h3><span class="tag">${SUB[sel.k]} ・ ${p.done}/${p.ss.length}</span></div>
-    <p class="sm mut" style="margin:6px 0 10px">敵ごとに出る問題と順番は決まっている。ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
+    <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
     ${p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
       return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・${x.size}問・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
   el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${nodes}${hero}</div>${panel}`;
@@ -455,7 +463,7 @@ const MON=[['golem','ルーンゴーレム','通常'],['minotaur','ラビリン�
 function battleHTML(){
   if(!sess.mon)sess.mon=sess.list.length>=20?MON[1]:MON[0];
   const[img,nm,rk]=sess.mon,hp=Math.max(0,sess.list.length-sess.ok),H=sess.hearts||3,lf=Math.max(0,H-sess.ng);
-  return `<div class="qonly qbattle"><img src="/quest/${img}.webp" alt="${nm}" class="${hp?'':'down'}"><div class="bi"><div class="row" style="justify-content:space-between"><b>${nm}</b><span class="tag">${rk}</span></div>
+  return `<div class="qonly qbattle${/c3$/.test(img)?' w3':/c2$/.test(img)?' w2':''}"><img src="/quest/${img}.webp" alt="${nm}" class="${hp?'':'down'}"><div class="bi"><div class="row" style="justify-content:space-between"><b>${nm}</b><span class="tag">${rk}</span></div>
   <div class="hp"><i style="width:${hp/sess.list.length*100}%"></i></div><div class="row sm" style="justify-content:space-between"><span>HP ${hp} / ${sess.list.length}</span><span class="hearts">冒険者 ${'♥'.repeat(lf)}${'♡'.repeat(H-lf)}</span></div></div></div>`;
 }
 function clearHTML(){

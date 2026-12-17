@@ -239,3 +239,6 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 .frcode{font-family:ui-monospace,monospace;font-size:30px;letter-spacing:.18em;color:var(--acc);margin:6px 0 10px}
 .fbd{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--ng);color:#fff;font-size:12px;line-height:20px}
 .qfr{display:block;width:100%;margin-top:8px;min-height:48px}
+
+:root[data-skin=quest] .qbattle.w2{grid-template-columns:124px minmax(0,1fr)}:root[data-skin=quest] .qbattle.w2 img{width:124px}
+:root[data-skin=quest] .qbattle.w3{grid-template-columns:160px minmax(0,1fr)}:root[data-skin=quest] .qbattle.w3 img{width:160px}
