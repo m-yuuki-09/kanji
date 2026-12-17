@@ -870,8 +870,8 @@ function storyScenes(){
   return[
    {bg:map,fx:'brightness(.55)',o:'50% 50%',t:['むかし、世界は「字」の力で守られていた。']},
    {bg:map,fx:'grayscale(1) brightness(.35)',o:'50% 50%',fg:'/quest/en/r3c3.webp',t:['だが、ある日、「無字の王」が目ざめた。','世界じゅうの字が、ひとつずつ食べられていく。']},
-   {bg:map,fx:'brightness(.5) sepia(.4)',o:'50% 50%',fg:heroImg(p.hero,0,0),fgh:'44%',t:[`はじまりの筆の里に、${nm}がいた。`,'まだ小さな見習い。でも、字をひとつだけ読めた。']},
-   {bg:"url('/quest/tutor.webp')",fx:'brightness(.6)',o:'50% 50%',t:['「字を取り戻せるのは、字を覚えた者だけだ」','銀髪の賢者は、旅立ちの筆をさずけた。']},
+   {bg:map,fx:'brightness(.5) sepia(.4)',o:'50% 50%',fg:heroImg(p.hero,0,0),fgh:'40vh',t:[`はじまりの筆の里に、${nm}がいた。`,'まだ小さな見習い。でも、字をひとつだけ読めた。']},
+   {bg:map,fx:'brightness(.4)',o:'50% 50%',fg:'/quest/tutor.webp',fgh:'48vh',t:['「字を取り戻せるのは、字を覚えた者だけだ」','銀髪の賢者は、旅立ちの筆をさずけた。']},
    {bg:map,fx:'brightness(.45)',o:'50% 50%',fg:petImg(mys?'k':p.pet,0),fgcls:mys?'mys':'',t:['そばには、影の姿の「字の精霊」。','学ぶほどに、その正体があらわれる。']},
    {bg:map,fx:'brightness(.6)',o:'50% 50%',t:['4級の里から、1級の空の宮殿まで。','6つの地で、うばわれた字の欠片をさがせ。']},
    {bg:map,fx:'grayscale(1) brightness(.3)',o:'50% 50%',fg:'/quest/en/r3c3.webp',t:['そして「漢の頂」で、','無字の王が待っている。']},

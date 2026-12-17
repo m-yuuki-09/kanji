@@ -282,3 +282,10 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 .qm .quick a:nth-child(5) .ic{background:#2b2116;color:#f2a33a}
 
 .docs h4{margin:14px 0 4px;color:#f6b552;font-size:14px}.docs p,.docs li{font-size:13px;line-height:1.8}.docs ul{margin:4px 0;padding-left:1.2em}
+
+/* ストーリー：絵と文字を、最初から画面の中央にまとめて置く */
+#story .sc{justify-content:center;align-items:center;gap:22px;padding:60px 0 70px}
+#story .sc .fg{position:relative;left:auto;top:auto;transform:none;max-width:86%;max-height:40vh;height:auto;animation:fgf .9s both}
+#story .shade{background:radial-gradient(ellipse at center,rgba(0,0,0,.72) 0%,rgba(0,0,0,.45) 55%,rgba(0,0,0,.25) 100%)}
+#story .tx{max-width:560px;padding:0 26px;text-shadow:0 2px 8px #000,0 0 3px #000;font-size:clamp(18px,2.2vw,24px)}
+@keyframes fgf{from{opacity:0}to{opacity:1}}
