@@ -509,18 +509,37 @@ $('#lockmsg').addEventListener('click',()=>{clearTimeout(lockT);$('#lockmsg').hi
 function renderMap(){
   const el=$('#v-map'),cur=curArea(),sel=AREAS.find(a=>a.k===mapSel)||cur,pf=S.pf||{hero:'m'};
   const nodes=AREAS.map(a=>{
-    if(a.k==='boss')return `<button class="wn boss" data-area="boss" style="left:${a.x*100}%;top:${a.y*100}%"><i>👑</i><span>${a.nm}</span></button>`;
+    if(a.k==='boss'){const bl=!areaOpen('k1');return `<button class="wn boss${bl?' locked':''}" data-area="boss" style="left:${a.x*100}%;top:${a.y*100}%"><i>${bl?'？':'👑'}</i><span>${bl?'？？？':a.nm}</span></button>`}
     const p=areaProg(a),full=p.done===p.ss.length;
     const lk=!areaOpen(a.k);
     return `<button class="wn${a===sel?' sel':''}${a===cur?' cur':''}${full?' full':''}${lk?' locked':''}" data-area="${a.k}" style="left:${a.x*100}%;top:${a.y*100}%"><i>${lk?'？':full?'✔':p.done+'/'+p.ss.length}</i><span>${lk?'？？？':a.nm}</span></button>`}).join('');
   let seen;try{seen=JSON.parse(localStorage.getItem('kanji-wo')||'null')}catch(e){seen=null}
   const openNow=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)).map(a=>a.k);
   if(!Array.isArray(seen))seen=openNow; // はじめて見る端末では、いま開いている世界を「見た」ことにする
-  const LIT={k4:[.49,.78,.46,.307],k3:[.77,.57,.46,.307],p2:[.20,.52,.46,.307],k2:[.50,.41,.46,.307],p1:[.22,.25,.46,.307],k1:[.51,.11,.46,.307],boss:[.82,.19,.40,.267]}; // 暗くする範囲（ほぼ丸）[中心x,中心y,幅,高さ]
-  const lit=AREAS.filter(a=>a.k!=='boss'&&!areaOpen(a.k));
-  const hole=lit.map(a=>`radial-gradient(ellipse ${LIT[a.k][2]*50}% ${LIT[a.k][3]*50}% at ${LIT[a.k][0]*100}% ${LIT[a.k][1]*100}%,rgba(4,3,9,.97) 62%,rgba(4,3,9,0) 100%)`).join(',');
-  const dark=`<i class="wdark" style="${hole?`background:${hole}`:'display:none'}"></i>`;
-  const fog=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)&&!seen.includes(a.k)).map(a=>`<i class="wfog reveal" style="left:${LIT[a.k][0]*100}%;top:${LIT[a.k][1]*100}%;width:${LIT[a.k][2]*100}%;height:${LIT[a.k][3]*100}%"></i>`).join('');
+  const mistOf=ks=>{ // 霧のマスク：マップの上側を世界ごとの区画に分け、隠す世界の区画を雲で覆う
+    if(!ks.length)return '';
+    const C={k3:[.77,.57],p2:[.20,.52],k2:[.50,.41],p1:[.22,.25],k1:[.51,.11],boss:[.82,.19]},ZW=70,ZH=105,AR=[[0,.83],[.1,.75],[.28,.67],[.5,.60],[.75,.65],[.89,.69],[1,.80]];
+    const arch=x=>{for(let i=1;i<AR.length;i++)if(x<=AR[i][0]){const q=AR[i-1],r=AR[i],t=(x-q[0])/(r[0]-q[0]);return q[1]+(r[1]-q[1])*t}return AR[AR.length-1][1]};
+    let f=new Float32Array(ZW*ZH);
+    for(let j=0;j<ZH;j++)for(let i=0;i<ZW;i++){
+      let x=i/ZW,y=j/ZH;
+      const wx=x+.035*Math.sin(y*19+x*6)+.02*Math.sin(y*47-x*9),wy=y+.03*Math.sin(x*23+y*7)+.015*Math.sin(x*51);
+      if(wy>arch(wx))continue;
+      let best=1e9,bk='';for(const k in C){const dx=(wx-C[k][0])*700,dy=(wy-C[k][1])*1050,d=dx*dx+dy*dy;if(d<best){best=d;bk=k}}
+      if(ks.includes(bk))f[j*ZW+i]=1}
+    for(let n=0;n<2;n++){const g=new Float32Array(f.length);
+      for(let j=0;j<ZH;j++)for(let i=0;i<ZW;i++){let t=0,c=0;for(let v=-3;v<=3;v++)for(let u=-3;u<=3;u++){const ii=i+u,jj=j+v;if(ii<0||jj<0||ii>=ZW||jj>=ZH)continue;t+=f[jj*ZW+ii];c++}g[j*ZW+i]=t/c}
+      f=g}
+    const cv=document.createElement('canvas');cv.width=ZW;cv.height=ZH;const cx=cv.getContext('2d'),im=cx.createImageData(ZW,ZH);
+    for(let q=0;q<f.length;q++){im.data[q*4+3]=Math.round(255*Math.min(1,Math.max(0,(f[q]-.18)/.5)))}
+    cx.putImageData(im,0,0);return cv.toDataURL()};
+  const bossVis=areaOpen('k1');
+  const lockedKs=AREAS.filter(a=>a.k!=='boss'&&!areaOpen(a.k)).map(a=>a.k);if(!bossVis)lockedKs.push('boss');
+  const revKs=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)&&!seen.includes(a.k)).map(a=>a.k);
+  const mm=u=>u?`-webkit-mask-image:url(${u});mask-image:url(${u})`:'';
+  const mu=mistOf(lockedKs),ru=mistOf(revKs);
+  const dark=mu?`<img class="wmist" src="/quest/mist.webp" alt="" style="${mm(mu)}">`:'';
+  const fog=ru?`<img class="wmist reveal" src="/quest/mist.webp" alt="" style="${mm(ru)}">`:'';
   try{localStorage.setItem('kanji-wo',JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
   let panel='';
@@ -535,7 +554,7 @@ function renderMap(){
 }
 $('#v-map').addEventListener('click',e=>{
   const a=e.target.closest('[data-area]');
-  if(a){if(a.dataset.area==='boss'){location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=a.dataset.area;renderMap();bgmSync();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a){if(a.dataset.area==='boss'){if(!areaOpen('k1')){lockMsg('？？？',areaOpen('k2')?AREAS[4].nm:'？？？');return}location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=a.dataset.area;renderMap();bgmSync();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
   const b=e.target.closest('[data-st]');if(b){const st=stages().find(x=>x.id===b.dataset.st);if(st)startStage(st)}
 });
 function startStage(st){

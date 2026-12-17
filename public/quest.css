@@ -367,19 +367,17 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 :root[data-skin=quest] .qbattle .fxo{align-self:stretch;justify-self:stretch}
 
 /* 未解放の世界は暗くする */
-:root[data-skin=quest] .wn.locked{filter:grayscale(1) brightness(.4)}
+:root[data-skin=quest] .wn.locked{filter:none}
 :root[data-skin=quest] .wn.locked i{filter:none}
 :root[data-skin=quest] .wpanel.locked{filter:brightness(.6) saturate(.6)}
 #plc .opt{width:100%}
 
 /* 未解放の世界：その場所そのものを暗くする。解放されたら、霧が晴れて明るくなる */
 :root[data-skin=quest] .wmap{container-type:inline-size}
-:root[data-skin=quest] .wdark{position:absolute;inset:0;pointer-events:none;}
-:root[data-skin=quest] .wfog{position:absolute;transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
-  background:radial-gradient(ellipse closest-side,rgba(4,3,9,.97) 0,rgba(4,3,9,.97) 58%,rgba(4,3,9,0) 100%)}
-:root[data-skin=quest] .wfog.reveal{animation:wreveal 2.2s .5s ease-out forwards}
+:root[data-skin=quest] .wmist{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;-webkit-mask-size:100% 100%;mask-size:100% 100%;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat}
+:root[data-skin=quest] .wmist.reveal{animation:wreveal 2.4s .5s ease-out forwards}
 @keyframes wreveal{0%{opacity:1}100%{opacity:0}}
-:root[data-skin=quest] .wn.locked span{color:#8a8279}
+:root[data-skin=quest] .wn.locked span{color:#d9d4e8}
 #lockmsg{position:fixed;inset:0;z-index:80;display:grid;place-items:center;padding:20px;background:rgba(6,4,2,.45)}
 #lockmsg[hidden]{display:none}
 #lockmsg .lm-in{max-width:340px;text-align:center;padding:22px 22px 16px;background:#1d1712;border:2px solid #e8912a;border-radius:10px;box-shadow:0 10px 40px rgba(0,0,0,.7)}
@@ -388,4 +386,4 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 #lockmsg .lm-ic{font-size:34px;line-height:1.2}
 #lockmsg b{display:block;font-size:19px;color:#f6c46a;margin:4px 0 8px}
 #lockmsg p{margin:0 0 10px;line-height:1.7;text-wrap:balance}
-@media (prefers-reduced-motion:reduce){:root[data-skin=quest] .wfog.reveal,#lockmsg.in .lm-in{animation:none!important}:root[data-skin=quest] .wfog.reveal{opacity:0}}
+@media (prefers-reduced-motion:reduce){:root[data-skin=quest] .wmist.reveal,#lockmsg.in .lm-in{animation:none!important}:root[data-skin=quest] .wmist.reveal{opacity:0}}
