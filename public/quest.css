@@ -234,3 +234,8 @@ nav.tabs a[aria-current] .tabface{border-color:#f2a33a}
 :root[data-skin=quest] .qtitle small{display:block;margin-top:10px;font-size:12px;color:#a89880}
 .lbd .lbf{position:absolute;top:2px;right:2px;font-size:10px;color:#f2a33a}
 img.mys{filter:brightness(0) opacity(.8)!important}
+.fr{display:flex;flex-wrap:wrap;align-items:center;gap:10px}.fr .fi{flex:1;min-width:120px;display:flex;flex-direction:column;gap:2px}
+.fav{display:flex;align-items:flex-end;gap:2px;min-width:80px;justify-content:center}.fav img{width:auto;object-fit:contain}
+.frcode{font-family:ui-monospace,monospace;font-size:30px;letter-spacing:.18em;color:var(--acc);margin:6px 0 10px}
+.fbd{display:inline-block;min-width:20px;padding:0 6px;border-radius:99px;background:var(--ng);color:#fff;font-size:12px;line-height:20px}
+.qfr{display:block;width:100%;margin-top:8px;min-height:48px}

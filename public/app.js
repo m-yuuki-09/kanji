@@ -701,14 +701,102 @@ $('#v-mock').addEventListener('click',e=>{
 });
 if(cur&&!cur.done)runTick();
 
+/* ========= フレンド・共闘 ========= */
+const FR={d:null,err:'',msg:'',inv:null,play:null,t:null};
+const fcode=c=>c.slice(0,4)+'-'+c.slice(4);
+const frName=p=>esc((p&&p.nick)||'ぼうけんしゃ');
+function myProf(){const p=S.pf||{};let r=0,w=0;for(const k in S.it){r+=S.it[k].r||0;w+=S.it[k].w||0}
+  const mys=isMys(p);return{nick:p.nick||'',hero:p.hero,skin:p.skin||0,pet:p.pet,stage:mys?0:petStage(p.love||0),mys:mys?1:0,lv:questLv().lv,hs:heroStage(),st:streak(),acc:r+w?Math.round(r/(r+w)*100):0}}
+async function frApi(a,x){
+  if(!sid||!canPush)throw new Error('クラウド同期が使える状態でないため、フレンド機能は使えません。');
+  const r=await fetch('/api/friends',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({a,sid,p:myProf()},x||{}))});
+  const v=await r.json().catch(()=>({}));if(!r.ok)throw new Error(v.error||'うまくいかなかった。');return v}
+function frAv(p){const pm=p.mys,hs=p.hs||0;return `<span class="fav"><img src="${heroImg(p.hero,p.skin,hs)}" alt="" style="height:${heroH(54,{hero:p.hero,skin:p.skin},hs)}px"><img src="${petImg(pm?'k':p.pet,pm?0:p.stage||0)}" alt="" class="${pm?'mys':''}" style="height:34px"></span>`}
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function roomQs(r){const R=rng(r.seed),a=Q.filter(q=>q[1]===r.k).sort((x,y)=>x[0]<y[0]?-1:1);
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,r.n)}
+const frBoss=k=>k==='k4'||k==='k3'?['golem','ルーンゴーレム']:['minotaur','ラビリンスミノタウロス'];
+const frOpen=r=>r.status==='open'&&r.m[r.me].n<r.n;
+function frBadge(){const b=$('#qfr');if(!b)return;const n=FR.d?FR.d.reqs.length+FR.d.rooms.filter(frOpen).length:0;b.innerHTML='👥 フレンド・共闘'+(n?` <span class="fbd">${n}</span>`:'')}
+async function frLoad(){try{FR.d=await frApi('me');FR.err=''}catch(e){FR.err=e.message}frBadge();if(location.hash==='#friends'&&!FR.play)renderFriends()}
+function frStop(){clearInterval(FR.t);FR.t=null}
+function frStart(){frStop();frLoad();FR.t=setInterval(()=>{if(location.hash==='#friends'&&!FR.play&&!document.hidden)frLoad()},8000)}
+function roomHTML(r){
+  const [img,bn]=frBoss(r.k),nm=c=>frName((FR.d&&FR.d.names&&FR.d.names[c])||{}),hl=Math.max(0,Math.ceil((r.exp-Date.now())/36e5));
+  const mem=Object.entries(r.m).map(([c,x])=>`<div class="row sm" style="justify-content:space-between"><span>${c===r.me?'あなた':nm(c)}</span><span>${x.n}/${r.n}問 ・ ダメージ <b>${x.d}</b></span></div>`).join('');
+  const done=r.status!=='open',got=(S.pf&&S.pf.co||[]).includes(r.id);
+  const st=r.status==='won'?'<span class="tag" style="background:var(--ok);color:#10200f">撃破！</span>':r.status==='lost'?'<span class="tag">失敗</span>':`<span class="tag">のこり${hl}時間</span>`;
+  return `<div class="card frroom"><div class="row" style="justify-content:space-between"><b>${SUB[r.k]} ${bn}</b>${st}</div>
+  <div class="hp" style="margin:8px 0"><i style="width:${r.hp/r.max*100}%"></i></div><div class="sm" style="margin-bottom:6px">ボスHP ${r.hp} / ${r.max}　（2人で合わせて${r.max}問正解で撃破）</div>${mem}
+  <div class="row" style="margin-top:10px">${frOpen(r)?`<button class="btn" data-play="${r.id}">⚔ 戦う</button>`:''}${r.status==='won'&&!got?`<button class="btn" data-pay="${r.id}">🎁 ごほうびを受け取る</button>`:''}${r.status==='won'&&got?'<span class="sm mut">ごほうび受け取り済み（🪙100・ごはん1）</span>':''}${done&&r.status==='lost'?'<span class="sm mut">時間切れ。また誘ってみよう。</span>':''}${r.status==='open'&&!frOpen(r)?'<span class="sm mut">全問解き終わった。相手を待とう。</span>':''}</div></div>`}
+function renderFriends(){
+  const el=$('#v-friends');if(!el)return;
+  if(FR.play){renderFPlay();return}
+  const d=FR.d;
+  if(!sid||!canPush){el.innerHTML=`<h2>フレンド・共闘</h2><div class="card soft"><p>フレンド機能は、クラウド同期が有効なときに使える。つながったら、もう一度開いてみよう。</p></div>`;return}
+  if(!d){el.innerHTML=`<h2>フレンド・共闘</h2><div class="card soft"><p>${FR.err?esc(FR.err):'読み込み中…'}</p></div>`;if(!FR.t)frStart();return}
+  if(!FR.t)frStart();
+  const msg=FR.msg?`<div class="sm" style="margin:6px 0;color:var(--acc)">${esc(FR.msg)}</div>`:'';
+  el.innerHTML=`<h2>フレンド・共闘</h2>
+  <div class="card soft"><div class="sm mut">あなたのフレンドコード</div><div class="frcode" id="frc">${fcode(d.code)}</div>
+  <div class="row"><button id="frcopy">コピー</button>${navigator.share?'<button id="frshare">送る</button>':''}</div>
+  <p class="sm mut" style="margin:8px 0 0">このコードは、友だちに教えるためのもの。同期コード（他の端末で続ける用）とは別物だよ。</p></div>
+  <div class="card"><h3>フレンドを追加</h3><div class="row"><input id="frin" aria-label="フレンドコード" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" style="flex:1;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)"><button class="btn" id="frreq">申請する</button></div>${msg}</div>
+  ${d.reqs.length?`<h3>届いている申請</h3>${d.reqs.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">Lv.${p.lv||1}</span></div><div class="row" style="gap:6px"><button class="btn" data-acc="${p.code}">承認</button><button data-dec="${p.code}">見送る</button><button data-blk="${p.code}">ブロック</button></div></div>`).join('')}`:''}
+  <h3>共闘ボス</h3>${d.rooms.length?d.rooms.map(roomHTML).join(''):'<div class="card soft sm">フレンドを誘って、同じボスを2人で倒そう。それぞれ自分のペースで解いて、正解の数だけボスのHPが減る。時間は48時間。</div>'}
+  <h3>フレンド（${d.friends.length}）</h3>${d.friends.length?d.friends.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">Lv.${p.lv||1} ・ 🔥${p.st||0}日 ・ 正答率${p.acc||0}%</span></div>
+  <div class="row" style="gap:6px"><button class="btn" data-inv="${p.code}">共闘に誘う</button><button data-del="${p.code}">削除</button><button data-blk="${p.code}">ブロック</button></div>
+  ${FR.inv===p.code?`<div class="chips" style="flex:1 1 100%">${Object.entries(SUB).map(([k,v])=>`<button data-mk="${k}">${v}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="card soft sm">まだフレンドがいない。コードを教え合って追加しよう。</div>'}
+  <p class="sm mut">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・見た目だけ。</p>`;
+}
+function renderFPlay(){
+  const el=$('#v-friends'),P=FR.play,r=P.room,[img,bn]=frBoss(r.k),i=r.m[r.me].n,hp=r.hp;
+  if(P.done||i>=r.n||r.status!=='open'){
+    el.innerHTML=`<div class="qonly qclear ${r.status==='won'?'win':'lose'}"><div class="big">${r.status==='won'?'BOSS DOWN':r.status==='lost'?'撤退…':'いったん終了'}</div><div class="sm">${r.status==='won'?bn+'を2人で倒した！':r.status==='lost'?'ボスは倒れなかった…':'あなたの分は解き終わった。相手が解くのを待とう。'}</div><img src="/quest/${img}.webp" alt="" class="${r.status==='won'?'down':''}"></div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="frback">フレンド画面へ</button></div>`;return}
+  const q=P.qs[i];
+  el.innerHTML=`<div class="qonly qbattle"><img src="/quest/${img}.webp" alt="${bn}" class="${hp?'':'down'}"><div class="bi"><div class="row" style="justify-content:space-between"><b>${bn}</b><span class="tag">共闘</span></div><div class="hp"><i style="width:${hp/r.max*100}%"></i></div><div class="row sm" style="justify-content:space-between"><span>HP ${hp} / ${r.max}</span><span>${i+1} / ${r.n}問</span></div></div></div>
+  <div class="card qcard"><div class="sm mut">${SUB[q[1]]}・${esc(q[2])}</div><p class="q">${esc(q[3])}</p></div>
+  <div class="chs">${q[7].map((c,j)=>`<button class="opt" data-fa="${j}"><b>${j+1}</b><span>${esc(c)}</span></button>`).join('')}</div><div id="fres"></div>
+  <div class="row" style="margin-top:16px"><button id="frback">中断する</button></div>`;
+  P.t0=Date.now();P.ans=null;
+}
+$('#v-friends').addEventListener('click',async e=>{
+  const g=s=>e.target.closest(s),act=async(a,x)=>{try{await frApi(a,x);FR.msg=''}catch(err){FR.msg=err.message}await frLoad();renderFriends()};
+  if(g('#frcopy')){try{await navigator.clipboard.writeText(FR.d.code);FR.msg='コピーした。'}catch(err){FR.msg='コピーできなかった。'}renderFriends();return}
+  if(g('#frshare')){try{await navigator.share({text:`漢字クエストのフレンドコード：${fcode(FR.d.code)}`})}catch(err){}return}
+  if(g('#frreq')){const c=$('#frin').value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(c.length!==8){FR.msg='8文字のコードを入れてね。';renderFriends();return}
+    try{const v=await frApi('req',{code:c});FR.msg=v.joined?'フレンドになった！':'申請を送った。承認されるとフレンドになる。'}catch(err){FR.msg=err.message}await frLoad();renderFriends();return}
+  let b;
+  if(b=g('[data-acc]')){act('acc',{code:b.dataset.acc});return}
+  if(b=g('[data-dec]')){act('dec',{code:b.dataset.dec});return}
+  if(b=g('[data-del]')){if(confirm('フレンドから削除する？'))act('del',{code:b.dataset.del});return}
+  if(b=g('[data-blk]')){if(confirm('ブロックする？ フレンドから外れ、相手からの申請も届かなくなる。'))act('blk',{code:b.dataset.blk});return}
+  if(b=g('[data-inv]')){FR.inv=FR.inv===b.dataset.inv?null:b.dataset.inv;renderFriends();return}
+  if(b=g('[data-mk]')){const c=FR.inv;FR.inv=null;act('mk',{code:c,k:b.dataset.mk});return}
+  if(b=g('[data-pay]')){const id=b.dataset.pay;try{const v=await frApi('pay',{room:id}),p=S.pf;
+      if(p){p.co=[...(p.co||[]),id].slice(-30);if(v.got){p.bonus=(p.bonus||0)+100;p.food=(p.food||0)+1}p.t=Date.now();persist()}
+      FR.msg=v.got?'🪙100とごはん1をもらった！':'このごほうびは受け取り済み。'}catch(err){FR.msg=err.message}renderFriends();return}
+  if(b=g('[data-play]')){const r=FR.d.rooms.find(x=>x.id===b.dataset.play);if(!r)return;FR.play={room:r,qs:roomQs(r)};renderFriends();return}
+  if(g('#frback')){FR.play=null;await frLoad();renderFriends();return}
+  if(b=g('[data-fa]')){const P=FR.play,r=P.room,i=r.m[r.me].n,q=P.qs[i];if(!q||P.ans!==null)return;
+    const ok=+b.dataset.fa===q[4];P.ans=ok;grade(q[0],ok,(Date.now()-P.t0)/1000);
+    document.querySelectorAll('.chs button').forEach(x=>{x.disabled=true;if(+x.dataset.fa===q[4])x.style.borderColor='var(--ok)';else if(x===b)x.style.borderColor='var(--ng)'});
+    let note='';try{const v=await frApi('ans',{room:r.id,i,ok:ok?1:0});P.room=Object.assign(v.room,{});}catch(err){note=`<div class="sm" style="color:var(--ng)">${esc(err.message)}（結果が相手に届かなかった）</div>`}
+    $('#fres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解！ ボスに1ダメージ':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span>${note}</div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="frnext">次へ</button></div>`;$('#frnext').focus();return}
+  if(g('#frnext')){const P=FR.play;if(P.room.m[P.room.me].n>=P.room.n||P.room.status!=='open')P.done=1;renderFriends();return}
+});
+
 /* ========= ルーティング ========= */
-const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor'];
-const tabOf=v=>v==='learn'||v==='write'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends'];
+const tabOf=v=>v==='learn'||v==='write'||v==='friends'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
   if(v==='home')renderHome();if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
+  if(v==='friends'){renderFriends()}else frStop();
   syncBest();checkEvo();
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
@@ -758,6 +846,7 @@ $('#synccard').addEventListener('click',async e=>{
 });
 if(S.pf){dxGet();if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
+$('#qgo').insertAdjacentHTML('afterend','<button class="qonly btn qfr" id="qfr">👥 フレンド・共闘</button>');$('#qfr').addEventListener('click',()=>{location.hash='#friends'});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{
   try{
@@ -768,6 +857,6 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exa
     await pull();
     setSync('クラウドに保存中');
   }catch(e){setSync('この端末に保存中')}
-  finally{maybeOnb();checkLogin()}
+  finally{maybeOnb();checkLogin();if(canPush)frLoad()}
 })();
 if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}))}
