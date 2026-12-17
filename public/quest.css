@@ -207,3 +207,21 @@
 @keyframes qfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
 .hc img{animation:qfloat 2.4s ease-in-out infinite}
 .hc:nth-child(2) img{animation-delay:-1.2s}
+
+/* 下タブ7つ・先生の顔 */
+nav.tabs a .tabface{width:24px;height:24px;border-radius:50%;object-fit:cover;object-position:50% 20%;border:2px solid #8a7b6c;background:#2a2118}
+nav.tabs a[aria-current] .tabface{border-color:#f2a33a}
+/* AI家庭教師（先生の絵） */
+.tcard{display:grid;grid-template-columns:140px minmax(0,1fr);gap:6px;align-items:end;margin:12px 0 4px;padding:10px 12px 0;background:radial-gradient(circle at 25% 45%,rgba(242,163,58,.18),transparent 65%),#1b1510;border:1.5px solid #4a3b2c;border-radius:6px;overflow:hidden}
+.tfig{display:block;height:210px;width:auto;max-width:100%;margin:0 auto;filter:drop-shadow(0 6px 8px rgba(0,0,0,.6))}
+.tsay{position:relative;align-self:center;margin-bottom:14px;padding:10px 12px;background:#efe3c8;color:#2a2118;border-radius:8px;font-size:14px;line-height:1.7}
+.tsay::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-left:0;border-right-color:#efe3c8}
+.tsay b{display:block;font-size:12px;color:#8a5a26;margin-bottom:2px}.tsay p{margin:0}
+.tm.a img{object-fit:cover;object-position:50% 15%}
+/* ショップ・成長の表示（大きさをそろえて足もとを揃える） */
+.shopimg{display:flex;align-items:flex-end;justify-content:center;height:260px;margin:4px 0 8px}
+.shopimg .shophero{margin:0;width:auto}
+.skimg{display:flex;align-items:flex-end;justify-content:center;height:120px;width:100%}
+.evimg{display:flex;align-items:flex-end;justify-content:center;height:96px;width:100%}
+.evos.h4{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.evos.h4 .ev{padding:8px 2px}.evos.h4 .ev b{font-size:11px}.evos.h4 .ev small,.evos.h4 .ev em{font-size:11px}

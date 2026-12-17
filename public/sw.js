@@ -1,4 +1,4 @@
-const V = 'gyosei-v12';
+const V = 'gyosei-v13';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/app.js', '/quest.css', '/data.js', '/data-more.js', '/data-extra.js', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
 });

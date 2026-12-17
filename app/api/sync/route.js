@@ -53,6 +53,7 @@ export async function PUT(req) {
           ov: Number(body.pf.ov) || 0,
           best: Number(body.pf.best) || 0, seen: Number(body.pf.seen) || 0, t: Number(body.pf.t) || 0,
           skin: Math.max(0, Math.min(6, Math.floor(Number(body.pf.skin) || 0))),
+          ...(body.pf.hseen == null ? {} : { hseen: Math.max(0, Math.min(3, Math.floor(Number(body.pf.hseen) || 0))) }),
           own: Array.isArray(body.pf.own) ? [...new Set(body.pf.own.map(Number).filter((n) => Number.isInteger(n) && n >= 1 && n <= 6))] : [],
           bonus: Math.max(0, Math.min(1e6, Number(body.pf.bonus) || 0)),
           lb: body.pf.lb && typeof body.pf.lb === 'object'
