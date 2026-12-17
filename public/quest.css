@@ -316,7 +316,7 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 :root[data-skin=quest] .qbattle img.hit{animation:qhit .35s ease-out}
 :root[data-skin=quest] .qbattle img.die{animation:qdie .9s ease-out forwards}
 :root[data-skin=quest] .qclear{position:relative;overflow:hidden}
-:root[data-skin=quest] .qclear .burst{position:absolute;left:50%;top:44%;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,#fff6d6 0,#f6c46a 35%,rgba(246,196,106,0) 70%);opacity:0;animation:qburst .9s ease-out}
+:root[data-skin=quest] .qclear .burst{position:absolute;left:50%;top:44%;width:20px;height:20px;margin:-10px;border-radius:50%;pointer-events:none;background:radial-gradient(circle,var(--f1,#fff6d6) 0,var(--f2,#f6c46a) 35%,transparent 70%);opacity:0;animation:qburst .9s ease-out}
 :root[data-skin=quest] .qclear.bossdown .burst{animation:qburst 1.4s ease-out,qburst2 1.4s .2s ease-out}
 @keyframes qburst{0%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(22)}}
 @keyframes qburst2{0%{box-shadow:0 0 0 0 rgba(246,196,106,.9)}100%{box-shadow:0 0 0 90px rgba(246,196,106,0)}}
@@ -334,3 +334,34 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 .rkr .nm{flex:1;min-width:0}.rkr .nm b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rkr .v{flex:none;font-size:18px;font-weight:800;color:#f6c46a}
 .rkr .fav{min-width:0;zoom:.6;flex:none}
+
+/* スキン別の攻撃・撃破エフェクト */
+.fx0{--f1:#fff6d6;--f2:#f6c46a}.fx1{--f1:#ffffff;--f2:#9fd4ff}.fx2{--f1:#eaffc9;--f2:#5fc15a}.fx3{--f1:#e8dcff;--f2:#7a8cff}.fx4{--f1:#fffbe8;--f2:#ffd24a}
+:root[data-skin=quest] .qbattle .fxo{grid-area:1/1;position:relative;pointer-events:none;z-index:3;width:100%;height:100%;display:block}
+.fxo i,.fxo b{position:absolute;left:50%;top:50%;display:block;opacity:0}
+.fxo i{width:9px;height:9px;margin:-4px;background:radial-gradient(circle,var(--f1),var(--f2));border-radius:50%;box-shadow:0 0 8px var(--f2);animation:fxp .8s var(--dl) ease-out forwards}
+.fxo.hit i{width:6px;height:6px;margin:-3px;animation-duration:.5s}
+@keyframes fxp{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(var(--s))}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(0)}}
+.fxo .fxs{width:90%;height:4px;margin:-2px 0 0 -45%;background:linear-gradient(90deg,transparent,var(--f1),var(--f2),transparent);border-radius:4px;box-shadow:0 0 10px var(--f2);transform:rotate(-35deg) scaleX(0);animation:fxs .3s ease-out}
+@keyframes fxs{0%{opacity:1;transform:rotate(-35deg) scaleX(0)}60%{opacity:1;transform:rotate(-35deg) scaleX(1)}100%{opacity:0;transform:rotate(-35deg) scaleX(1.1)}}
+.fxo .fxr{width:30px;height:30px;margin:-15px;border-radius:50%;border:3px solid var(--f2);box-shadow:0 0 14px var(--f2);animation:fxr .7s ease-out}
+.fxo.boss .fxr{border-width:5px;animation-duration:1s;--rs:5.5}
+@keyframes fxr{0%{opacity:1;transform:scale(.3)}100%{opacity:0;transform:scale(var(--rs,3.4))}}
+/* 1:白金 ひし形のかけら */
+.fx1.fxo i{width:8px;height:14px;margin:-7px -4px;border-radius:1px;background:linear-gradient(180deg,var(--f1),var(--f2));transform-origin:center}
+/* 2:森 葉っぱ */
+.fx2.fxo i{width:12px;height:7px;margin:-3px -6px;border-radius:0 100% 0 100%;background:linear-gradient(135deg,var(--f1),var(--f2));box-shadow:none}
+.fx2.fxo .fxs{background:linear-gradient(90deg,transparent,#c5f5a0,#3f9a3a,transparent)}
+/* 3:星 */
+.fx3.fxo i{width:auto;height:auto;background:none;box-shadow:none;border-radius:0;margin:0;font-style:normal;font-size:16px;line-height:1;color:var(--f1);text-shadow:0 0 8px var(--f2),0 0 2px #fff}
+.fx3.fxo i::before{content:'\2605';display:block;margin:-8px}
+.fx3.fxo.hit i{font-size:11px}
+/* 4:聖なる十字と光の柱 */
+.fx4.fxo i{width:auto;height:auto;background:none;box-shadow:none;border-radius:0;margin:0;font-style:normal;font-size:17px;color:var(--f1);text-shadow:0 0 8px var(--f2)}
+.fx4.fxo i::before{content:'\271A';display:block;margin:-8px}
+.fxo .fxp{width:26px;height:170%;margin:-85% 0 0 -13px;background:linear-gradient(180deg,transparent,var(--f1) 40%,var(--f2) 60%,transparent);border-radius:13px;filter:blur(2px);animation:fxpil .9s ease-out}
+@keyframes fxpil{0%{opacity:0;transform:scaleX(.2)}25%{opacity:.95;transform:scaleX(1.2)}100%{opacity:0;transform:scaleX(2.4)}}
+:root[data-skin=quest] .qclear.fx2 .big{color:#b8f08a}:root[data-skin=quest] .qclear.fx3 .big{color:#c7c0ff}:root[data-skin=quest] .qclear.fx1 .big{color:#dbeeff}
+@media (prefers-reduced-motion:reduce){.fxo{display:none!important}}
+:root[data-skin=quest] .qbattle>img{grid-area:1/1}:root[data-skin=quest] .qbattle>.bi{grid-area:1/2}
+:root[data-skin=quest] .qbattle .fxo{align-self:stretch;justify-self:stretch}

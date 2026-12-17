@@ -438,11 +438,11 @@ function stages(){
     const items=un.flatMap(u=>Q.filter(q=>q[1]===a.k&&q[2]===u)),E=ESET[AREASET[a.k]];
     const T=NW+NM+1,L=items.length;
     for(let n=1;n<=T;n++){
-      const t=n<=NW?0:n<=NW+NM?1:2,c=Math.min(L,[QW,QMD,QB][t]);let ids=[];
+      const t=n<=NW?0:n<=NW+NM?1:2,need=[QW,QMD,QB][t],c=Math.min(L,need+[2,3,4][t]);let ids=[];
       if(t<2){const st=Math.round((n-1)*L/T);for(let j=0;j<c;j++)ids.push(items[(st+j)%L])} // 隣り合う単元をひとまとめにして、ステージごとにずらす
       else{for(let j=0;j<c;j++)ids.push(items[Math.floor(j*L/c)])} // ボスは全体からまんべんなく
       const boss=t===2;
-      STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,h:boss?5:t?4:3,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
+      STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,need:Math.min(need,ids.length),h:boss?5:t?4:3,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
     }
   }
   return STG;
@@ -465,7 +465,7 @@ function renderMap(){
     panel=`<div class="wpanel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${sel.nm}</h3><span class="tag">${SUB[sel.k]} ・ ${p.done}/${p.ss.length}</span></div>
     <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題（8〜12問）と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
     ${p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
-      return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・${x.size}問・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
+      return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・正解${x.need}問で撃破・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
   el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${nodes}${hero}</div>${panel}`;
 }
 $('#v-map').addEventListener('click',e=>{
@@ -485,7 +485,7 @@ function stageEnd(){
   if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;if(win)wk().cl++;sess.first=first;persist();SND.se(win?(st.boss?'boss':'clear'):'lose');if(first)setTimeout(()=>SND.se('coin'),1000)}
   first=sess.first;const nx=stageNext(st);
   if(!sess.sePlayed){sess.sePlayed=1;sess.ended=1;SND.se(win?(st.boss?'bossdown':'clear'):'lose');bgmSync()}
-  el.innerHTML=`<div class="qonly qclear ${win?'win':'lose'}${win&&st.boss?' bossdown':''}">${win?'<i class="burst"></i>':''}<div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
+  el.innerHTML=`<div class="qonly qclear fx${fxSkin()} ${win?'win':'lose'}${win&&st.boss?' bossdown':''}">${win?'<i class="burst"></i>':''}<div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
    <div class="sm">${win?`${esc(st.name)}を倒した！`:'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
    ${win?`<div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3-stars)}</span></div><div class="sm mut">ノーミスで★3</div>${first?`<div class="sm" style="color:var(--acc)">🪙 +${STAGE_COIN}</div>`:''}${first&&nx?'<div class="sm" style="color:var(--acc)">次の敵が解放された！</div>':''}`
      :`<div class="sm mut">正解 ${sess.ok}／${sess.list.length}問。同じ問題が同じ順番で出る。間違えた問題は明日の復習にも出る。</div>`}</div>
@@ -552,7 +552,7 @@ $('#v-title').addEventListener('click',e=>{const b=e.target.closest('[data-ti]')
 const myTitle=()=>{const p=S.pf;if(!p||!p.ti||!(p.tl||[]).includes(p.ti))return'';const t=TITLES.find(x=>x.id===p.ti);return t?t.n:''};
 function nextStage(){for(const a of AREAS){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
 function renderQuest(){
-  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}（${SUB[n.a.k]}・${n.st.size}問）</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
+  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}（${SUB[n.a.k]}・正解${n.st.need}問）</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
   const days=daysLeft(),st=streak(),L=questLv();
   $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv} ${days===null?'':' ・ 受検日まであと'+days+'日'}</span>`;
   const F=floorInfo();let cur=F.findIndex(f=>f.p<.6);const boss=cur<0;if(boss)cur=F.length;
@@ -582,11 +582,20 @@ $('#v-home').addEventListener('click',e=>{
   const k=b.dataset.fl;goQuiz(()=>pickBy(Q.filter(q=>q[1]===k),20));
 });
 const MON=[['golem','ルーンゴーレム','通常'],['minotaur','ラビリンスミノタウロス','強敵']];
+const hpMax=x=>x.stage?Math.max(1,x.list.length-((x.hearts||3)-1)):x.list.length;
+const fxSkin=()=>{const k=(S.pf&&S.pf.skin)||0;return k>=0&&k<=4?k:0};
+function fxHTML(kind){ // kind: hit / die / boss
+  const n=kind==='boss'?22:kind==='die'?14:5,k=fxSkin();let h='';
+  if(kind==='hit')h+='<b class="fxs"></b>';else h+='<b class="fxr"></b>'+(k===4?'<b class="fxp"></b>':'');
+  for(let i=0;i<n;i++){const a=Math.round(360/n*i+(Math.random()*16-8)),d=(kind==='boss'?64:kind==='die'?50:30)+Math.round(Math.random()*22),dl=Math.round(Math.random()*120);
+    h+=`<i style="--a:${a}deg;--d:${d}px;--dl:${dl}ms;--s:${(.7+Math.random()*.7).toFixed(2)}"></i>`}
+  return `<span class="fxo fx${k} ${kind}">${h}</span>`}
 function battleHTML(){
   if(!sess.mon)sess.mon=sess.list.length>=20?MON[1]:MON[0];
-  const[img,nm,rk]=sess.mon,hp=Math.max(0,sess.list.length-sess.ok),H=sess.hearts||3,lf=Math.max(0,H-sess.ng);
-  return `<div class="qonly qbattle${/c3$/.test(img)?' w3':/c2$/.test(img)?' w2':''}"><img src="/quest/${img}.webp" alt="${nm}" class="${hp?(sess.ans===true?'hit':''):'down die'}"><div class="bi"><div class="row" style="justify-content:space-between"><b>${nm}</b><span class="tag">${rk}</span></div>
-  <div class="hp"><i style="width:${hp/sess.list.length*100}%"></i></div><div class="row sm" style="justify-content:space-between"><span>HP ${hp} / ${sess.list.length}</span><span class="hearts">冒険者 ${'♥'.repeat(lf)}${'♡'.repeat(H-lf)}</span></div></div></div>`;
+  const[img,nm,rk]=sess.mon,HM=hpMax(sess),hp=Math.max(0,HM-sess.ok),H=sess.hearts||3,lf=Math.max(0,H-sess.ng),isBoss=!!(sess.stage&&sess.stage.boss);
+  const fx=sess.ans===true?fxHTML(hp?'hit':isBoss?'boss':'die'):'';
+  return `<div class="qonly qbattle${/c3$/.test(img)?' w3':/c2$/.test(img)?' w2':''}"><img src="/quest/${img}.webp" alt="${nm}" class="${hp?(sess.ans===true?'hit':''):'down die'}">${fx}<div class="bi"><div class="row" style="justify-content:space-between"><b>${nm}</b><span class="tag">${rk}</span></div>
+  <div class="hp"><i style="width:${hp/HM*100}%"></i></div><div class="row sm" style="justify-content:space-between"><span>HP ${hp} / ${HM}</span><span class="hearts">冒険者 ${'♥'.repeat(lf)}${'♡'.repeat(H-lf)}</span></div></div></div>`;
 }
 function clearHTML(){
   const r=sess.ok/sess.list.length,win=r>=.6,stars=r>=.9?3:r>=.75?2:1;
@@ -629,7 +638,7 @@ $('#qmenu').addEventListener('click',e=>{
 });
 function renderQ(){
   const el=$('#qplay');
-  if(sess.stage&&(sess.over||sess.i>=sess.list.length)){stageEnd();return}
+  if(sess.stage&&(sess.over||sess.killed||sess.i>=sess.list.length)){stageEnd();return}
   if(sess.i>=sess.list.length){
     el.innerHTML=`${clearHTML()}<h2 class="qhide">おつかれさま</h2><div class="stats"><div><b>${sess.list.length}</b><span class="sm mut">解いた</span></div><div><b style="color:var(--ok)">${sess.ok}</b><span class="sm mut">正解</span></div><div><b style="color:var(--ng)">${sess.ng}</b><span class="sm mut">不正解</span></div></div>
     <p class="mut">間違えた問題は明日の「今日の復習」に出てくる。</p>
@@ -645,12 +654,12 @@ $('#qplay').addEventListener('click',async e=>{
   if(e.target.closest('#qagain')){const l=sess.again();if(l.length)startQuiz(l,sess.again);return}
   const a=e.target.closest('[data-a]'),q=sess&&sess.list[sess.i];
   if(a&&sess.ans===null){const ok=+a.dataset.a===q[4],sec=(Date.now()-(sess.t0||Date.now()))/1000;sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok,sec);SND.se(ok?'ok':'ng');{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
-    if(ok){const dead=sess.ok>=sess.list.length;setTimeout(()=>SND.se(dead?((sess.stage&&sess.stage.boss)?'bossdown':'down'):'hit'),dead?220:130)}
+    if(ok){const dead=sess.ok>=hpMax(sess);setTimeout(()=>SND.se(dead?((sess.stage&&sess.stage.boss)?'bossdown':'down'):'hit'),dead?220:130)}
     document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)';else if(b===a)b.style.borderColor='var(--ng)'});
     $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
     $('#qnext').focus();return}
-  if(e.target.closest('#qnext')){sess.i++;sess.ans=null;if(sess.stage&&sess.ng>=sess.hearts)sess.over=true;renderQ();return}
+  if(e.target.closest('#qnext')){sess.i++;sess.ans=null;if(sess.stage&&sess.ng>=sess.hearts)sess.over=true;if(sess.stage&&sess.ok>=hpMax(sess))sess.killed=1;renderQ();return}
   if(e.target.closest('#sretry')){startStage(sess.stage);return}
   if(e.target.closest('#snext')){const nx=stageNext(sess.stage);if(nx)startStage(nx);return}
   if(e.target.closest('#smap')){sess=null;setTimeout(bgmSync,0);$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}
