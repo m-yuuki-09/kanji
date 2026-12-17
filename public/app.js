@@ -19,6 +19,7 @@ cards:'<rect x="3" y="7" width="13" height="13" rx="2.5"/><path d="M8 4h10.5A2.5
 write:'<path d="M4 20h4L19.5 8.5a2.1 2.1 0 0 0-3-3L5 17z"/><path d="m14.5 7.5 3 3"/>',
 shop:'<path d="M4 9h16l-1.2 10.2a2 2 0 0 1-2 1.8H7.2a2 2 0 0 1-2-1.8z"/><path d="M8.5 9V7a3.5 3.5 0 0 1 7 0v2"/>',
 skin:'<path d="M8 4 3.5 7.5 6 11l2-1.2V20h8V9.8l2 1.2 2.5-3.5L16 4c-.6 1.4-2 2.2-4 2.2S8.6 5.4 8 4z"/>',
+title:'<path d="M12 3.5l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.7 5.4-.7z"/>',
 weak:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
 record:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 friends:'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c2.9-.4 5.5 1.3 5.5 4.3"/>',
@@ -100,7 +101,7 @@ function renderHome(){
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
   const G=[['冒険',[['map','ワールドマップ','敵を倒して進む',0],['quiz','一問一答','4択の問題',dq],['write','書き取り','書いて覚える',0],['cards','暗記カード','四字熟語・熟字訓',dc],['mock','模擬試験','級ごとに20・40問',0]]],
     ['育てる',[['pet','相棒',`ごはん ${(S.pf&&S.pf.food)||0}個`,sat0()],['skin','着せかえ','主人公の服を変える',0],['shop','ショップ',`🪙${coinsLeft()}`,0]]],
-    ['ふり返る',[['weak','弱点分析','苦手がわかる',0],['record','学習記録','カレンダー・合計',0]]],
+    ['ふり返る',[['weak','弱点分析','苦手がわかる',0],['record','学習記録','カレンダー・合計',0],['title','称号','集めて飾ろう',0]]],
     ['まなぶ',[['learn','入門講義',`全${L.length}講`,0],['tutor','AI家庭教師','質問できる',0]]]];
   $('#quick').innerHTML=G.map(([t,it])=>`<h3 class="qmh">${t}</h3><div class="quick">${it.map(([k,t2,sub,d])=>`<a href="#${k}"><span class="ic">${svg(k)}</span><span class="tx"><b>${t2}</b><small>${sub}</small></span>${d?`<span class="badge">${k==='quiz'||k==='cards'?'復習 '+d:'！'}</span>`:''}</a>`).join('')}</div>`).join('');
   renderQuest();
@@ -163,7 +164,7 @@ const coinsLeft=()=>{coinMig();return((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)
 function satNow(){const p=S.pf;if(!p)return 0;const d=Math.max(0,Math.round((new Date(today())-new Date(p.satDay||today()))/864e5));return Math.max(0,(p.sat==null?5:p.sat)-d)}
 function syncBest(){const p=S.pf;if(!p)return;const s=streak();if(s>(p.best||0)){p.best=s;p.t=Date.now();persist()}}
 const feedLeft=()=>{const p=S.pf,f=(p&&p.fd)||{};return Math.max(0,FEED_MAX-(f.d===today()?f.n||0:0))};
-function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);p.t=Date.now();persist();SND.se('feed');return true}
+function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);wk().fd++;p.t=Date.now();persist();SND.se('feed');return true}
 function gauge(l,v,max,col,txt){return `<span>${l}</span><div class="g"><i style="width:${Math.min(100,v/max*100)}%;background:${col}"></i></div><span>${txt}</span>`}
 function renderPet(){
   const p=S.pf,el=$('#v-pet');if(!p){el.innerHTML='';return}
@@ -430,7 +431,7 @@ function startStage(st){
 function stageEnd(){
   const st=sess.stage,win=!sess.over,stars=sess.ng===0?3:sess.ng<=1?2:1,el=$('#qplay');
   let first=false;
-  if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;sess.first=first;persist();SND.se(win?(st.boss?'boss':'clear'):'lose');if(first)setTimeout(()=>SND.se('coin'),1000)}
+  if(!sess.rec){sess.rec=1;S.mp=S.mp||{};const m=Object.assign({c:0,s:0,n:0},S.mp[st.id]);first=win&&!m.c;if(first&&S.pf){coinMig();S.pf.bonus=(S.pf.bonus||0)+STAGE_COIN;S.pf.t=Date.now()}m.n++;if(win){m.c++;m.s=Math.max(m.s,stars)}m.t=Date.now();S.mp[st.id]=m;if(win)wk().cl++;sess.first=first;persist();SND.se(win?(st.boss?'boss':'clear'):'lose');if(first)setTimeout(()=>SND.se('coin'),1000)}
   first=sess.first;const nx=stageNext(st);
   el.innerHTML=`<div class="qonly qclear ${win?'win':'lose'}"><div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
    <div class="sm">${win?`${esc(st.name)}を倒した！`:'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
@@ -446,6 +447,57 @@ function questLv(){let exp=Object.values(S.ok).reduce((a,b)=>a+b,0)*10+Object.va
   let lv=1,need=100;while(exp>=need){exp-=need;lv++;need=100+lv*40}return{lv,exp,need}}
 function floorInfo(){return FLOORS.map(k=>{const it=Q.filter(q=>q[1]===k),c=counts(it),got=c.ok+c.perfect;return{k,tot:it.length,got,p:it.length?got/it.length:0}})}
 const sat0=()=>S.pf&&satNow()===0?1:0;
+/* ========= ウィークリーミッション・称号 ========= */
+let qtab='d';
+const wkStart=()=>{const dow=(new Date().getDay()+6)%7;return addDays(today(),-dow)}; // 月曜はじまり
+function wk(){const p=S.pf;if(!p)return{w:'',cl:0,fd:0,co:0,got:[],all:0};if(!p.wk||p.wk.w!==wkStart()){p.wk={w:wkStart(),cl:0,fd:0,co:0,got:[],all:0};saveLocal()}return p.wk}
+const wkDays=()=>{const w=wkStart();let n=0;for(let i=0;i<7;i++){const d=addDays(w,i);if(S.cnt[d]>0||S.mins[d]>0)n++}return n};
+const wkSum=f=>{const w=wkStart();let n=0;for(let i=0;i<7;i++)n+=f(addDays(w,i))||0;return n};
+const WKM=[
+ {id:'d5',n:'5日学習する',max:5,val:()=>wkDays(),c:40},
+ {id:'q150',n:'150問解く',max:150,val:()=>wkSum(d=>S.cnt[d]),c:40},
+ {id:'st3',n:'ステージを3回クリアする',max:3,val:()=>wk().cl,c:60},
+ {id:'fd7',n:'相棒にごはんを7回あげる',max:7,val:()=>wk().fd,f:2},
+ {id:'co1',n:'共闘ボスを1回倒す',max:1,val:()=>wk().co,c:80}];
+const WK_ALL=100;
+const rwTxt=m=>[m.c?'🪙'+m.c:'',m.f?'ごはん'+m.f:''].filter(Boolean).join(' ');
+const wkClaimable=()=>{const w=wk();return WKM.some(m=>m.val()>=m.max&&!w.got.includes(m.id))||(w.got.length===WKM.length&&!w.all)};
+const wkLeft=()=>{const d=6-((new Date().getDay()+6)%7);return d?`あと${d}日でリセット`:'今日でリセット'};
+function wkHTML(){const w=wk();
+  return WKM.map(m=>{const v=Math.min(m.max,m.val()),done=v>=m.max,got=w.got.includes(m.id);
+    return `<div class="qq${got?' ok':''}" style="grid-template-columns:24px minmax(0,1fr) auto"><span class="ck">${got?'✔':''}</span><span>${m.n}<span class="sm mut">（${v}/${m.max}）</span><div class="bar" style="height:6px;margin-top:4px"><i style="width:${v/m.max*100}%"></i></div></span>${got?'<span class="sm mut">受取済</span>':done?`<button class="btn" data-wc="${m.id}" style="min-height:38px;font-size:13px">${rwTxt(m)}</button>`:`<span class="rw sm">${rwTxt(m)}</span>`}</div>`}).join('')
+   +`<div class="qq${w.all?' ok':''}" style="grid-template-columns:24px minmax(0,1fr) auto"><span class="ck">${w.all?'✔':''}</span><span>ぜんぶ達成ボーナス</span>${w.all?'<span class="sm mut">受取済</span>':w.got.length===WKM.length?`<button class="btn" data-wc="all" style="min-height:38px;font-size:13px">🪙${WK_ALL}</button>`:`<span class="rw sm">🪙${WK_ALL}</span>`}</div>`}
+function wkClaim(id){const p=S.pf,w=wk();if(!p)return;
+  if(id==='all'){if(w.got.length!==WKM.length||w.all)return;w.all=1;p.wa=(p.wa||0)+1;p.bonus=(p.bonus||0)+WK_ALL}
+  else{const m=WKM.find(x=>x.id===id);if(!m||m.val()<m.max||w.got.includes(id))return;w.got.push(id);if(m.c)p.bonus=(p.bonus||0)+m.c;if(m.f)p.food=(p.food||0)+m.f}
+  p.t=Date.now();persist();SND.se('coin');renderQuest()}
+const TITLES=(()=>{const T=[];
+ const tot=()=>Object.values(S.cnt).reduce((a,b)=>a+b,0),bs=()=>Math.max((S.pf&&S.pf.best)||0,streak());
+ T.push(['first','はじめの一歩','問題を1問解く',()=>tot()>=1],['q100','百問の旅人','合計100問を解く',()=>tot()>=100],['q500','五百問の勇者','合計500問を解く',()=>tot()>=500],['q1000','千問の賢者','合計1000問を解く',()=>tot()>=1000],
+  ['s3','三日坊主を卒業','3日連続で学習する',()=>bs()>=3],['s7','一週間の継続者','7日連続で学習する',()=>bs()>=7],['s30','月の守り人','30日連続で学習する',()=>bs()>=30],
+  ['c1','初めての勝利','ステージを1つクリアする',()=>Object.values(S.mp||{}).some(v=>v.c>0)]);
+ AREAS.filter(a=>a.k!=='boss').forEach(a=>T.push(['a_'+a.k,a.nm+'の英雄',`${SUB[a.k]}のステージを全部クリアする`,()=>{const p=areaProg(a);return p.ss.length>0&&p.done===p.ss.length}]));
+ T.push(['pet','相棒と歩む者','10日間の診断で相棒が決まる',()=>!isMys(S.pf)],['pet2','相棒を育てきった者','相棒を最終進化させる',()=>!isMys(S.pf)&&petStage((S.pf&&S.pf.love)||0)>=2],
+  ['lv20','熟練の冒険者','Lv.20に到達する',()=>questLv().lv>=20],['lv40','伝説の冒険者','Lv.40に到達する',()=>questLv().lv>=40],
+  ['co','共闘の勇士','共闘ボスを倒してごほうびをもらう',()=>((S.pf&&S.pf.cw)||0)>=1],['wk','週間の覇者','ウィークリーミッションをぜんぶ達成する',()=>((S.pf&&S.pf.wa)||0)>=1],
+  ['mock','模試の合格者','模擬試験で合格の目安をとる',()=>(S.mock||[]).some(x=>x.tot&&x.ok/x.tot*100>=70)]);
+ return T.map(([id,n,d,f])=>({id,n,d,f}))})();
+let toastT=null;
+function toast(t){let el=$('#toast');if(!el){el=document.createElement('div');el.id='toast';document.body.appendChild(el)}el.innerHTML=t;el.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>el.classList.remove('on'),3800)}
+function checkTitles(){const p=S.pf;if(!p||!$('#onb').hidden)return;
+  const have=TITLES.filter(t=>{try{return t.f()}catch(e){return false}}).map(t=>t.id),old=p.tl;
+  if(!old){p.tl=have;saveLocal();return}
+  const nw=have.filter(x=>!old.includes(x));if(!nw.length)return;
+  p.tl=[...new Set([...old,...have])];p.t=Date.now();persist();
+  SND.se('evo');toast('🏅 称号を獲得！<br><b>'+nw.map(id=>esc(TITLES.find(t=>t.id===id).n)).join('、')+'</b>')}
+function renderTitles(){
+  const el=$('#v-title'),p=S.pf;if(!p){el.innerHTML='';return}
+  const have=new Set(p.tl||[]),cur=p.ti||'';
+  el.innerHTML=`<h2 style="margin-top:18px">称号</h2><div class="card soft"><div class="sm mut">いま着けている称号</div><div style="font-size:20px;margin:6px 0">🏅 ${cur&&have.has(cur)?esc(TITLES.find(t=>t.id===cur).n):'なし'}</div><div class="sm mut">${have.size} / ${TITLES.length} 獲得。着けた称号は、ホームとフレンドの画面に出る。</div></div>
+  ${TITLES.map(t=>{const ok=have.has(t.id);return `<div class="card fr" style="${ok?'':'opacity:.55'}"><span style="font-size:24px">${ok?'🏅':'🔒'}</span><div class="fi"><b>${ok?esc(t.n):'？？？'}</b><span class="sm mut">${esc(t.d)}</span></div>${ok?(t.id===cur?'<button disabled>着けている</button>':`<button data-ti="${t.id}">着ける</button>`):''}</div>`}).join('')}`;
+}
+$('#v-title').addEventListener('click',e=>{const b=e.target.closest('[data-ti]');if(!b||!S.pf)return;S.pf.ti=b.dataset.ti;S.pf.t=Date.now();persist();SND.se('buy');renderTitles()});
+const myTitle=()=>{const p=S.pf;if(!p||!p.ti||!(p.tl||[]).includes(p.ti))return'';const t=TITLES.find(x=>x.id===p.ti);return t?t.n:''};
 function nextStage(){for(const a of AREAS){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
 function renderQuest(){
   {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}（${SUB[n.a.k]}・${n.st.size}問）</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
@@ -459,14 +511,18 @@ function renderQuest(){
     <div class="row sm mut" style="justify-content:space-between;margin-top:8px"><span>${boss?'すべての階を攻略済み':`${f.got} / ${f.tot}問（${Math.round(f.p*100)}%）`}</span><span>次の階まで 6割</span></div>`;
   const pf=S.pf||{hero:'m',pet:'k',best:0},pmys=isMys(S.pf),pst=pmys?0:petStage(pf.love||0);
   $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
-    <div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span>
+    ${myTitle()?`<div class="plaque">🏅 ${esc(myTitle())}</div>`:''}<div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span>
     <span>元気</span><div class="g"><i style="width:${Math.min(100,st/30*100)}%;background:#6cc070"></i></div><span>${st}日</span></div></a>`;
   const done=S.cnt[today()]||0,goal=S.goal||30,due=ALLITEMS().filter(x=>isDue(x[0])).length,mins=S.mins[today()]||0;
   const QS=[[`一問一答を${goal}問解く（${Math.min(done,goal)}/${goal}）`,done>=goal,true],[`復習待ちの敵をすべて倒す（残り${due}）`,due===0],[`30分の修行を記録する（${mins}分）`,mins>=30]];
-  $('#qquests').innerHTML=`<div class="row" style="justify-content:space-between"><h3>📜 今日のクエスト</h3><div class="row" style="gap:6px"><button class="gbtn" data-g="-5" aria-label="目標を5問減らす">−</button><button class="gbtn" data-g="5" aria-label="目標を5問増やす">＋</button></div></div>
+  const tabs=`<div class="chips" style="margin:-4px 0 4px"><button data-qt="d" aria-pressed="${qtab==='d'}">デイリー</button><button data-qt="w" aria-pressed="${qtab==='w'}">ウィークリー${wkClaimable()?' ●':''}</button></div>`;
+  $('#qquests').innerHTML=qtab==='w'?`<div class="row" style="justify-content:space-between"><h3>📅 今週のミッション</h3><span class="sm mut">${wkLeft()}</span></div>${tabs}${wkHTML()}`
+   :`<div class="row" style="justify-content:space-between"><h3>📜 今日のクエスト</h3><div class="row" style="gap:6px"><button class="gbtn" data-g="-5" aria-label="目標を5問減らす">−</button><button class="gbtn" data-g="5" aria-label="目標を5問増やす">＋</button></div></div>${tabs}
     ${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span></div>`).join('')}`;
 }
 $('#v-home').addEventListener('click',e=>{
+  const qt=e.target.closest('[data-qt]');if(qt){qtab=qt.dataset.qt;renderQuest();return}
+  const wc=e.target.closest('[data-wc]');if(wc){wkClaim(wc.dataset.wc);return}
   if(e.target.closest('#qcont')){const n=nextStage();if(n)startStage(n.st);else location.hash='#mock';return}
   if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q,20));return}
   const b=e.target.closest('[data-fl]');if(!b)return;
@@ -728,7 +784,7 @@ const FR={d:null,err:'',msg:'',inv:null,play:null,t:null};
 const fcode=c=>c.slice(0,4)+'-'+c.slice(4);
 const frName=p=>esc((p&&p.nick)||'ぼうけんしゃ');
 function myProf(){const p=S.pf||{};let r=0,w=0;for(const k in S.it){r+=S.it[k].r||0;w+=S.it[k].w||0}
-  const mys=isMys(p);return{nick:p.nick||'',hero:p.hero,skin:p.skin||0,pet:p.pet,stage:mys?0:petStage(p.love||0),mys:mys?1:0,lv:questLv().lv,hs:heroStage(),st:streak(),acc:r+w?Math.round(r/(r+w)*100):0}}
+  const mys=isMys(p);return{nick:p.nick||'',hero:p.hero,skin:p.skin||0,pet:p.pet,stage:mys?0:petStage(p.love||0),mys:mys?1:0,lv:questLv().lv,hs:heroStage(),st:streak(),acc:r+w?Math.round(r/(r+w)*100):0,ti:myTitle()}}
 async function frApi(a,x){
   if(!sid||!canPush)throw new Error('クラウド同期が使える状態でないため、フレンド機能は使えません。');
   const r=await fetch('/api/friends',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(Object.assign({a,sid,p:myProf()},x||{}))});
@@ -766,7 +822,7 @@ function renderFriends(){
   <div class="card"><h3>フレンドを追加</h3><div class="row"><input id="frin" aria-label="フレンドコード" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" style="flex:1;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)"><button class="btn" id="frreq">申請する</button></div>${msg}</div>
   ${d.reqs.length?`<h3>届いている申請</h3>${d.reqs.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">Lv.${p.lv||1}</span></div><div class="row" style="gap:6px"><button class="btn" data-acc="${p.code}">承認</button><button data-dec="${p.code}">見送る</button><button data-blk="${p.code}">ブロック</button></div></div>`).join('')}`:''}
   <h3>共闘ボス</h3>${d.rooms.length?d.rooms.map(roomHTML).join(''):'<div class="card soft sm">フレンドを誘って、同じボスを2人で倒そう。それぞれ自分のペースで解いて、正解の数だけボスのHPが減る。時間は48時間。</div>'}
-  <h3>フレンド（${d.friends.length}）</h3>${d.friends.length?d.friends.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">Lv.${p.lv||1} ・ 🔥${p.st||0}日 ・ 正答率${p.acc||0}%</span></div>
+  <h3>フレンド（${d.friends.length}）</h3>${d.friends.length?d.friends.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">${p.ti?'🏅'+esc(p.ti)+'　':''}Lv.${p.lv||1} ・ 🔥${p.st||0}日 ・ 正答率${p.acc||0}%</span></div>
   <div class="row" style="gap:6px"><button class="btn" data-inv="${p.code}">共闘に誘う</button><button data-del="${p.code}">削除</button><button data-blk="${p.code}">ブロック</button></div>
   ${FR.inv===p.code?`<div class="chips" style="flex:1 1 100%">${Object.entries(SUB).map(([k,v])=>`<button data-mk="${k}">${v}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="card soft sm">まだフレンドがいない。コードを教え合って追加しよう。</div>'}
   <p class="sm mut">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・見た目だけ。</p>`;
@@ -797,7 +853,7 @@ $('#v-friends').addEventListener('click',async e=>{
   if(b=g('[data-inv]')){FR.inv=FR.inv===b.dataset.inv?null:b.dataset.inv;renderFriends();return}
   if(b=g('[data-mk]')){const c=FR.inv;FR.inv=null;act('mk',{code:c,k:b.dataset.mk});return}
   if(b=g('[data-pay]')){const id=b.dataset.pay;try{const v=await frApi('pay',{room:id}),p=S.pf;
-      if(p){p.co=[...(p.co||[]),id].slice(-30);if(v.got){p.bonus=(p.bonus||0)+100;p.food=(p.food||0)+1}p.t=Date.now();persist()}
+      if(p){p.co=[...(p.co||[]),id].slice(-30);if(v.got){p.bonus=(p.bonus||0)+100;p.food=(p.food||0)+1;p.cw=(p.cw||0)+1;wk().co++}p.t=Date.now();persist()}
       if(v.got)SND.se('coin');FR.msg=v.got?'🪙100とごはん1をもらった！':'このごほうびは受け取り済み。'}catch(err){FR.msg=err.message}renderFriends();return}
   if(b=g('[data-play]')){const r=FR.d.rooms.find(x=>x.id===b.dataset.play);if(!r)return;FR.play={room:r,qs:roomQs(r)};renderFriends();bgmSync();return}
   if(g('#frback')){FR.play=null;await frLoad();renderFriends();bgmSync();return}
@@ -960,8 +1016,8 @@ function renderRecord(){
 }
 
 /* ========= ルーティング ========= */
-const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings','skin','weak','record'];
-const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'||v==='weak'||v==='record'?'home':v==='skin'?'shop':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings','skin','weak','record','title'];
+const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'||v==='weak'||v==='record'||v==='title'?'home':v==='skin'?'shop':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
 function bgmSync(){
   const v=location.hash.slice(1),story=!$('#story').hidden,fight=(v==='quiz'&&sess&&!$('#qplay').hidden)||(v==='friends'&&FR.play&&!FR.play.done);
   SND.bgm(story?'story':fight?'battle':'field')}
@@ -970,8 +1026,8 @@ function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
   if(v==='home')renderHome();if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
-  if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();if(v==='skin')renderSkin();if(v==='weak')renderWeak();if(v==='record')renderRecord();
-  syncBest();checkEvo();bgmSync();
+  if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();if(v==='skin')renderSkin();if(v==='weak')renderWeak();if(v==='record')renderRecord();if(v==='title')renderTitles();
+  syncBest();checkEvo();bgmSync();checkTitles();
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 setSync('この端末に保存中');

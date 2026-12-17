@@ -78,6 +78,13 @@ export async function PUT(req) {
           })(),
           co: Array.isArray(body.pf.co) ? body.pf.co.map(String).filter((x) => /^[a-z0-9]{10}$/.test(x)).slice(-30) : [],
           cv: body.pf.cv ? 1 : 0,
+          cw: Math.max(0, Math.min(1e5, Math.floor(Number(body.pf.cw) || 0))), wa: Math.max(0, Math.min(1e5, Math.floor(Number(body.pf.wa) || 0))),
+          ti: String(body.pf.ti || '').replace(/[^a-z0-9_]/g, '').slice(0, 20),
+          tl: Array.isArray(body.pf.tl) ? [...new Set(body.pf.tl.map((x) => String(x).replace(/[^a-z0-9_]/g, '').slice(0, 20)).filter(Boolean))].slice(0, 60) : undefined,
+          wk: body.pf.wk && typeof body.pf.wk === 'object'
+            ? { w: String(body.pf.wk.w || '').slice(0, 10), cl: Math.max(0, Math.min(999, Math.floor(Number(body.pf.wk.cl) || 0))), fd: Math.max(0, Math.min(999, Math.floor(Number(body.pf.wk.fd) || 0))), co: Math.max(0, Math.min(99, Math.floor(Number(body.pf.wk.co) || 0))), all: body.pf.wk.all ? 1 : 0,
+                got: Array.isArray(body.pf.wk.got) ? [...new Set(body.pf.wk.got.map((x) => String(x).replace(/[^a-z0-9]/g, '').slice(0, 8)))].slice(0, 10) : [] }
+            : undefined,
           food: Math.max(0, Math.min(9999, Math.floor(Number(body.pf.food) || 0))),
           fd: body.pf.fd && typeof body.pf.fd === 'object' ? { d: String(body.pf.fd.d || '').slice(0, 10), n: Math.max(0, Math.min(99, Math.floor(Number(body.pf.fd.n) || 0))) } : { d: '', n: 0 },
           lb: body.pf.lb && typeof body.pf.lb === 'object'

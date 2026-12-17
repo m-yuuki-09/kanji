@@ -43,6 +43,7 @@ function cleanProfile(p) {
     lv: int(p.lv, 1, 999),
     hs: int(p.hs, 0, 3),
     st: int(p.st, 0, 9999),
+    ti: String(p.ti || '').replace(/[\u0000-\u001f<>]/g, '').slice(0, 14),
     acc: int(p.acc, 0, 100),
     t: Date.now(),
   };

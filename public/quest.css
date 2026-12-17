@@ -296,3 +296,6 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 #story .sc .fg.portrait{width:min(66%,280px);height:42vh;max-height:none;object-fit:cover;object-position:50% 0;border:2px solid #8a7458;border-radius:6px;box-shadow:0 0 0 4px #000,0 10px 30px rgba(0,0,0,.7);filter:none}
 
 #story .nw{white-space:nowrap}
+
+.plaque{margin:8px 0 2px;text-align:center;font-size:13px;color:#f6b552}
+#toast{position:fixed;left:50%;top:calc(14px + env(safe-area-inset-top));transform:translate(-50%,-140%);z-index:70;background:#221c17;border:2px solid #e8912a;border-radius:8px;padding:10px 18px;text-align:center;font-size:14px;line-height:1.6;box-shadow:0 6px 20px rgba(0,0,0,.6);transition:transform .35s;max-width:90%}#toast.on{transform:translate(-50%,0)}
