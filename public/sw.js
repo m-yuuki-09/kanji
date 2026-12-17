@@ -1,4 +1,4 @@
-const V = 'kanji-v23';
+const V = 'kanji-v24';
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(V).then((c) => c.addAll(['/', '/app.js', '/quest.css', '/data.js', '/sound.js', '/manifest.webmanifest'])).then(() => self.skipWaiting()));
 });

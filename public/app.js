@@ -290,9 +290,52 @@ $('#v-shop').addEventListener('click',e=>{
 const LB=[5,5,10,10,15,20];
 const GIFT=[[10,40],[30,28],[50,17],[80,10],[100,5]]; /* [コイン, 確率%] */
 const rollGift=()=>{let r=Math.random()*100;for(const[c,w]of GIFT){if((r-=w)<0)return c}return GIFT[0][0]};
+/* 実力チェック：やさしい級から3問ずつ。2問以上正解で次の級へ、つまずいた級の世界からスタート */
+let PLC=null;
+function showPlc(redo){PLC={st:'intro',redo:!!redo,lv:0,i:0,ok:0,res:[],qs:shuffle(Q.filter(q=>q[1]==='k4')).slice(0,3),pick:null};renderPlc();$('#plc').hidden=false;$('#plc').scrollTop=0}
+function plcQs(lv){return shuffle(Q.filter(q=>q[1]===AREAS[lv].k)).slice(0,3)}
+function renderPlc(){
+  const el=$('#plc'),P=PLC;if(!P)return;let h='';
+  if(P.st==='intro')h=`<div class="onb-in"><h2 style="margin-top:6px">実力チェック</h2>
+   <div class="card soft"><p style="margin:0 0 8px">いまの実力に合わせて、冒険のスタート地点を決めよう。</p>
+   <ul class="sm" style="margin:0;padding-left:1.2em;line-height:1.7"><li>やさしい4級から、各3問ずつ。</li><li>2問以上正解で、つぎの級へ。</li><li>つまずいた級の世界から、冒険がはじまる。</li><li>1〜3分ほど。成績や学習記録には入らない。</li></ul></div>
+   <p class="sm mut">スタートより前の世界は、とばしてOK（あとからでも遊べる）。スタートの世界は、ボスを倒さないと、つぎの世界に進めない。</p>
+   <div class="row" style="margin-top:14px;flex-wrap:wrap"><button class="btn" id="plgo">実力をチェックする</button><button id="plskip">${P.redo?'やめる':'はじまりの筆の里から始める'}</button></div></div>`;
+  else if(P.st==='q'){const q=P.qs[P.i],done=P.pick!=null;
+   h=`<div class="onb-in"><div class="sess"><span class="sm mut">${SUB[AREAS[P.lv].k]}　${P.i+1} / 3</span><div class="bar"><i style="width:${(P.lv*3+P.i)/18*100}%"></i></div></div>
+   <div class="card qcard"><div class="sm mut">${SUB[q[1]]}・${esc(q[2])}</div><p class="q">${esc(q[3])}</p></div>
+   <div class="chs">${q[7].map((c,j)=>`<button class="opt" data-pa="${j}" ${done?'disabled':''} style="${done?(j===q[4]?'border-color:var(--ok)':j===P.pick?'border-color:var(--ng)':''):''}"><b>${j+1}</b><span>${esc(c)}</span></button>`).join('')}</div>
+   ${done?`<div class="verdict ${P.pick===q[4]?'v-ok':'v-ng'}" style="margin-top:10px">${P.pick===q[4]?'正解！':'答えは '+(q[4]+1)+'（'+esc(q[7][q[4]])+'）'}</div><div class="row" style="margin-top:12px"><button class="btn" id="plnext">つぎへ</button></div>`:''}</div>`}
+  else{const k=P.start,nm=AREAS[k].nm;
+   h=`<div class="onb-in"><h2 style="margin-top:6px">チェック完了！</h2><div class="card soft">
+   ${P.res.map((r,i)=>`<div class="row" style="justify-content:space-between;margin:4px 0"><span>${SUB[AREAS[i].k]}</span><b style="color:${r>=2?'var(--ok)':'var(--ng)'}">${r} / 3 ${r>=2?'◎':'△'}</b></div>`).join('')}</div>
+   <div class="card" style="margin-top:12px;text-align:center"><div class="sm mut">冒険のスタートは</div><div style="font-size:24px;font-weight:800;color:#f6c46a;margin:6px 0">${esc(nm)}</div><div class="sm">${SUB[AREAS[k].k]}の世界${k>0?'。ここより前の世界は、とばして進める':'。ここから、はじめよう'}</div></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="plfin">冒険へ！</button></div></div>`}
+  el.innerHTML=h;
+}
+function plcFinish(k,skip){
+  const old=startIdx();if(k<old)k=old; // やり直しでも、いちど開いた世界は閉じない
+  S.pf.pl={k:AREAS[k].k,t:Date.now()};if(skip)S.pf.pl.s=1;persist();
+  $('#plc').hidden=true;PLC=null;route();checkLogin();
+}
+$('#plc').addEventListener('click',e=>{
+  const P=PLC;if(!P)return;
+  if(e.target.closest('#plskip')){if(P.redo){$('#plc').hidden=true;PLC=null;return}plcFinish(0,1);return}
+  if(e.target.closest('#plgo')){P.st='q';renderPlc();$('#plc').scrollTop=0;return}
+  const a=e.target.closest('[data-pa]');
+  if(a&&P.pick==null){P.pick=+a.dataset.pa;const q=P.qs[P.i];if(P.pick===q[4])P.ok++;SND.se&&SND.se(P.pick===q[4]?'ok':'ng');renderPlc();return}
+  if(e.target.closest('#plnext')){
+    P.pick=null;P.i++;
+    if(P.i>=3){P.res[P.lv]=P.ok;
+      if(P.ok<2||P.lv>=5){P.start=P.ok<2?P.lv:5;P.st='r';SND.se&&SND.se('clear')}
+      else{P.lv++;P.i=0;P.ok=0;P.qs=plcQs(P.lv)}}
+    renderPlc();$('#plc').scrollTop=0;return}
+  if(e.target.closest('#plfin')){plcFinish(P.start,0);return}
+});
 let lbGot=null,lbFood=0;
 function checkLogin(){
-  const p=S.pf;if(!booted||!p||!$('#onb').hidden||!$('#lbm').hidden)return;
+  const p=S.pf;if(!booted||!p||!$('#onb').hidden||!$('#lbm').hidden||!$('#plc').hidden)return;
+  if(!p.pl){if(Object.values(S.mp||{}).some(m=>m&&m.c>0)){p.pl={k:'k4',a:1,t:Date.now()};persist()}else{showPlc();return}}
   const lb=p.lb||{n:0,d:''};if(lb.d===today())return;
   lbGot=null;renderLB();$('#lbm').hidden=false;
 }
@@ -449,20 +492,26 @@ function stages(){
 }
 const mpOf=id=>(S.mp&&S.mp[id])||{c:0,s:0,n:0};
 const stageNext=st=>stages().find(x=>x.area===st.area&&x.n===st.n+1);
-const stageOpen=st=>st.n===1||mpOf(sid2(st.area,st.n-1)).c>0;
+const startIdx=()=>{const k=S.pf&&S.pf.pl&&S.pf.pl.k;const i=AREAS.findIndex(a=>a.k===k);return i>0&&i<6?i:0};
+const bossDone=k=>mpOf(sid2(k,NW+NM+1)).c>0;
+const areaOpen=k=>{const i=AREAS.findIndex(a=>a.k===k);return i<=startIdx()||bossDone(AREAS[i-1].k)};
+const stageOpen=st=>areaOpen(st.area)&&(st.n===1||mpOf(sid2(st.area,st.n-1)).c>0);
 const areaProg=a=>{const ss=stages().filter(x=>x.area===a.k);return{ss,done:ss.filter(x=>mpOf(x.id).c>0).length}};
-const curArea=()=>AREAS.find(a=>a.k!=='boss'&&areaProg(a).done<areaProg(a).ss.length)||AREAS[5];
+const curArea=()=>{const si=startIdx();return AREAS.slice(si).concat(AREAS.slice(0,si)).find(a=>a.k!=='boss'&&areaProg(a).done<areaProg(a).ss.length)||AREAS[5]};
 let mapSel=null;
 function renderMap(){
   const el=$('#v-map'),cur=curArea(),sel=AREAS.find(a=>a.k===mapSel)||cur,pf=S.pf||{hero:'m'};
   const nodes=AREAS.map(a=>{
     if(a.k==='boss')return `<button class="wn boss" data-area="boss" style="left:${a.x*100}%;top:${a.y*100}%"><i>👑</i><span>${a.nm}</span></button>`;
     const p=areaProg(a),full=p.done===p.ss.length;
-    return `<button class="wn${a===sel?' sel':''}${a===cur?' cur':''}${full?' full':''}" data-area="${a.k}" style="left:${a.x*100}%;top:${a.y*100}%"><i>${full?'✔':p.done+'/'+p.ss.length}</i><span>${a.nm}</span></button>`}).join('');
+    const lk=!areaOpen(a.k);
+    return `<button class="wn${a===sel?' sel':''}${a===cur?' cur':''}${full?' full':''}${lk?' locked':''}" data-area="${a.k}" style="left:${a.x*100}%;top:${a.y*100}%"><i>${lk?'🔒':full?'✔':p.done+'/'+p.ss.length}</i><span>${a.nm}</span></button>`}).join('');
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
   let panel='';
   if(sel.k!=='boss'){const p=areaProg(sel);
-    panel=`<div class="wpanel"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${sel.nm}</h3><span class="tag">${SUB[sel.k]} ・ ${p.done}/${p.ss.length}</span></div>
+    const lk=!areaOpen(sel.k),pv=AREAS[AREAS.findIndex(a=>a.k===sel.k)-1];
+    panel=`<div class="wpanel${lk?' locked':''}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${lk?'🔒 ':''}${sel.nm}</h3><span class="tag">${SUB[sel.k]} ・ ${p.done}/${p.ss.length}</span></div>
+    ${lk?`<p class="sm" style="margin:6px 0 10px;color:var(--acc)">「${pv.nm}」のボスを倒すと、この世界が解放される。</p>`:AREAS.findIndex(a=>a.k===sel.k)<startIdx()?'<p class="sm mut" style="margin:6px 0 0">実力チェックで、ここはスキップできた。遊びたくなったら、いつでも挑戦できる。</p>':''}
     <p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題（8〜12問）と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>
     ${p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
       return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・正解${x.need}問で撃破・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
@@ -550,7 +599,7 @@ function renderTitles(){
 }
 $('#v-title').addEventListener('click',e=>{const b=e.target.closest('[data-ti]');if(!b||!S.pf)return;S.pf.ti=b.dataset.ti;S.pf.t=Date.now();persist();SND.se('buy');renderTitles()});
 const myTitle=()=>{const p=S.pf;if(!p||!p.ti||!(p.tl||[]).includes(p.ti))return'';const t=TITLES.find(x=>x.id===p.ti);return t?t.n:''};
-function nextStage(){for(const a of AREAS){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
+function nextStage(){const si=startIdx();for(const a of AREAS.slice(si).concat(AREAS.slice(0,si))){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
 function renderQuest(){
   {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}（${SUB[n.a.k]}・正解${n.st.need}問）</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
   const days=daysLeft(),st=streak(),L=questLv();
@@ -975,11 +1024,12 @@ function renderSettings(){
   <h3 class="qmh">学習</h3><div class="card"><h3>1日の目標問題数</h3><div class="row" style="gap:10px"><button class="gbtn" data-sg="-5" aria-label="5問減らす">−</button><b style="min-width:3.5em;text-align:center">${goal}問</b><button class="gbtn" data-sg="5" aria-label="5問増やす">＋</button></div></div>`;
   renderSyncCard();
   const ex=$('#examd');if(ex&&ex.value!==(S.exam||''))ex.value=S.exam||'';
-  $('#setmore').innerHTML=`<h3 class="qmh">サウンド</h3><div class="card"><div class="row" style="justify-content:space-between"><b>BGM</b><button id="sbgm" aria-pressed="${SND.cfg.bgm?1:0}">${SND.cfg.bgm?'ON':'OFF'}</button></div><div class="row" style="justify-content:space-between;margin-top:10px"><b>効果音</b><button id="sse" aria-pressed="${SND.cfg.se?1:0}">${SND.cfg.se?'ON':'OFF'}</button></div><div style="margin-top:12px"><label class="sm">音量<input type="range" id="svol" min="0" max="100" value="${Math.round(SND.cfg.vol*100)}" style="width:100%"></label></div><div class="sm mut" style="margin-top:6px">音は端末の中でつくっていて、通信はしない。画面を一度さわってから鳴る。</div></div><h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
+  $('#setmore').innerHTML=`<h3 class="qmh">実力チェック</h3><div class="card"><div class="sm mut" style="margin-bottom:8px">${S.pf&&S.pf.pl?'いまのスタート：'+AREAS[startIdx()].nm+'（'+SUB[AREAS[startIdx()].k]+'）':'まだ受けていない'}。やり直すと、いちど開いた世界は閉じないまま、スタート地点が上がることがある。</div><button id="splc">実力チェックをやり直す</button></div><h3 class="qmh">サウンド</h3><div class="card"><div class="row" style="justify-content:space-between"><b>BGM</b><button id="sbgm" aria-pressed="${SND.cfg.bgm?1:0}">${SND.cfg.bgm?'ON':'OFF'}</button></div><div class="row" style="justify-content:space-between;margin-top:10px"><b>効果音</b><button id="sse" aria-pressed="${SND.cfg.se?1:0}">${SND.cfg.se?'ON':'OFF'}</button></div><div style="margin-top:12px"><label class="sm">音量<input type="range" id="svol" min="0" max="100" value="${Math.round(SND.cfg.vol*100)}" style="width:100%"></label></div><div class="sm mut" style="margin-top:6px">音は端末の中でつくっていて、通信はしない。画面を一度さわってから鳴る。</div></div><h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
   <h3 class="qmh">利用規約・ご案内</h3>${DOCS.map((d,i)=>`<details class="card lesson docs"><summary>${esc(d[0])}</summary>${d[1]}</details>`).join('')}
   <h3 class="qmh">アプリ情報</h3><div class="card"><div class="row" style="justify-content:space-between"><span>バージョン</span><b>${APP_VER}</b></div>${OPERATOR?`<div class="row" style="justify-content:space-between;margin-top:6px"><span>運営者</span><b>${esc(OPERATOR)}</b></div>`:''}<div class="sm mut" style="margin-top:8px">漢字クエストは、日本漢字能力検定協会とは関係のない非公式アプリです。「漢検」は同協会の登録商標です。</div><div class="row" style="margin-top:10px"><button id="setstory">ストーリーをもう一度見る</button></div></div>`;
 }
 $('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings();return}
+  if(e.target.closest('#splc')){showPlc(true);return}
   if(e.target.closest('#sbgm')){SND.set('bgm',SND.cfg.bgm?0:1);if(SND.cfg.bgm)bgmSync();renderSettings();sndIcon();return}
   if(e.target.closest('#sse')){SND.set('se',SND.cfg.se?0:1);renderSettings();sndIcon();if(SND.cfg.se)SND.se('ok');return}
   if(e.target.closest('#setstory')){playStory();return}

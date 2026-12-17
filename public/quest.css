@@ -117,10 +117,10 @@
 :root[data-skin=quest] .ev.lock em{color:var(--mut)}
 :root[data-skin=quest] .chipb{min-width:88px}
 :root[data-skin=quest] .chipb[aria-pressed=true]{background:#e8912a;border-color:#e8912a;color:#1b130b}
-#onb{position:fixed;inset:0;z-index:60;overflow:auto;background:#120f0c;background-image:radial-gradient(circle at 50% 0,rgba(232,145,42,.18),transparent 55%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:auto,22px 22px,22px 22px;color:#efe6d6;font-family:"DotGothic16","Zen Kaku Gothic New",sans-serif}
-#onb[hidden],#evo[hidden]{display:none}
-#onb .onb-in{max-width:560px;margin:0 auto;padding:22px 18px calc(30px + env(safe-area-inset-bottom))}
-#onb button{font:inherit;color:inherit;cursor:pointer}
+#onb,#plc{position:fixed;inset:0;z-index:60;overflow:auto;background:#120f0c;background-image:radial-gradient(circle at 50% 0,rgba(232,145,42,.18),transparent 55%),linear-gradient(rgba(255,255,255,.028) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.028) 1px,transparent 1px);background-size:auto,22px 22px,22px 22px;color:#efe6d6;font-family:"DotGothic16","Zen Kaku Gothic New",sans-serif}
+#onb[hidden],#plc[hidden],#evo[hidden]{display:none}
+#onb .onb-in,#plc .onb-in{max-width:560px;margin:0 auto;padding:22px 18px calc(30px + env(safe-area-inset-bottom))}
+#onb button,#plc button{font:inherit;color:inherit;cursor:pointer}
 .ostep{display:flex;gap:6px;margin-bottom:16px}.ostep i{flex:1;height:6px;background:#3a3027;border-radius:2px}.ostep i.on{background:#f2a33a}
 .speech{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px;align-items:center;background:#efe3c8;color:#2a2118;border:2px solid #e8912a;border-radius:6px;padding:10px 14px;margin-bottom:16px}
 .speech img{width:64px;height:64px;object-fit:cover;object-position:50% 12%;border-radius:4px;background:#2a2118}
@@ -365,3 +365,9 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 @media (prefers-reduced-motion:reduce){.fxo{display:none!important}}
 :root[data-skin=quest] .qbattle>img{grid-area:1/1}:root[data-skin=quest] .qbattle>.bi{grid-area:1/2}
 :root[data-skin=quest] .qbattle .fxo{align-self:stretch;justify-self:stretch}
+
+/* 未解放の世界は暗くする */
+:root[data-skin=quest] .wn.locked{filter:grayscale(1) brightness(.4)}
+:root[data-skin=quest] .wn.locked i{filter:none}
+:root[data-skin=quest] .wpanel.locked{filter:brightness(.6) saturate(.6)}
+#plc .opt{width:100%}

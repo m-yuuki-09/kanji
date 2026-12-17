@@ -78,6 +78,9 @@ export async function PUT(req) {
           })(),
           co: Array.isArray(body.pf.co) ? body.pf.co.map(String).filter((x) => /^[a-z0-9]{10}$/.test(x)).slice(-30) : [],
           cv: body.pf.cv ? 1 : 0,
+          pl: body.pf.pl && typeof body.pf.pl === 'object' && ['k4', 'k3', 'p2', 'k2', 'p1', 'k1'].includes(body.pf.pl.k)
+            ? { k: body.pf.pl.k, t: Math.max(0, Math.min(4e12, Math.floor(Number(body.pf.pl.t) || 0))), ...(body.pf.pl.s ? { s: 1 } : {}), ...(body.pf.pl.a ? { a: 1 } : {}) }
+            : undefined,
           cw: Math.max(0, Math.min(1e5, Math.floor(Number(body.pf.cw) || 0))), wa: Math.max(0, Math.min(1e5, Math.floor(Number(body.pf.wa) || 0))),
           ti: String(body.pf.ti || '').replace(/[^a-z0-9_]/g, '').slice(0, 20),
           tl: Array.isArray(body.pf.tl) ? [...new Set(body.pf.tl.map((x) => String(x).replace(/[^a-z0-9_]/g, '').slice(0, 20)).filter(Boolean))].slice(0, 60) : undefined,
