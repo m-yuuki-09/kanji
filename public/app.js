@@ -168,14 +168,13 @@ function renderPet(){
   const p=S.pf,el=$('#v-pet');if(!p){el.innerHTML='';return}
   const mys=isMys(p),D=PETS[p.pet],love=p.love||0,st=mys?0:petStage(love),L=questLv(),sat=satNow(),food=p.food||0,left=feedLeft(),nick=p.nick||(mys?'？？？':D.st[st]);
   const msg=mys?'ぼくは だれに なるのかな…？ 勉強を つづけてね':sat===0?'おなかがすいたよ…ごはんがほしいな':sat<=3?'そろそろ ごはんの時間かな？':love>=EVO[1]?'いつも いっしょで うれしいな！':'きょうも いっしょに がんばろう！';
-  el.innerHTML=`<h2 style="margin-top:18px">相棒の育成</h2>
-  <div class="card pcard"><div class="bub${sat===0?' hungry':''}" id="pbub">${msg}</div>
-    <div class="pimg"><img src="${petImg(mys?'k':p.pet,st)}" alt="${mys?'？':esc(D.st[st])}" id="pimg"${mys?' class="mys"':''}></div>
-    <div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${mys?'相棒はまだ決まっていない':D.st[st]+'・'+D.n}　Lv.${L.lv}</span></div>
-    <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div>
+  el.innerHTML=`<div class="card pcard pc2"><div class="bub${sat===0?' hungry':''}" id="pbub">${msg}</div>
+    <div class="prow"><div class="pimg"><img src="${petImg(mys?'k':p.pet,st)}" alt="${mys?'？':esc(D.st[st])}" id="pimg"${mys?' class="mys"':''}></div>
+    <div class="pside"><div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${mys?'相棒はまだ決まっていない':D.st[st]}　Lv.${L.lv}</span></div>
+    <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div></div></div>
   <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
-  <div class="sm mut" style="text-align:center;margin:6px 0 0">今日あと ${left}回　／　ごはんはログインボーナスでもらえる</div>
-  <details class="fold"${mys?' open':''}><summary>相棒しんだん（10日間）</summary>${dxCard(p)}</details>
+  <div class="sm mut" style="text-align:center;margin:4px 0 0">今日あと ${left}回　／　ごはんはログインボーナスでもらえる</div>
+  <details class="fold"><summary>相棒しんだん（10日間）</summary>${dxCard(p)}</details>
   ${mys?'':`<details class="fold"><summary>進化のようす</summary>
   <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div></details>`}
   <details class="fold"><summary>主人公の成長</summary>
