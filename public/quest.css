@@ -510,3 +510,22 @@ details.fold .card{background:none;border:0;padding:0;box-shadow:none}
 :root[data-skin=quest] .qparty .chars img{max-height:96px}
 :root[data-skin=quest] .qparty{padding-top:4px;padding-bottom:6px}
 .qhead{border:0!important;background:none!important;box-shadow:none!important;padding:2px 0!important}
+
+/* マップ：ステージの道（マリオ風） */
+.ppath{display:flex;flex-direction:column;gap:14px;margin:12px 0;padding:14px 8px;background:#1b1612;border:1.5px solid #3a3027;border-radius:10px;position:relative}
+.pr{display:flex;justify-content:space-around;position:relative}
+.pr::before{content:"";position:absolute;left:12%;right:12%;top:50%;border-top:4px dotted #5a4a3a;z-index:0}
+.pn{position:relative;z-index:1;width:64px;height:64px;border-radius:50%;background:#2a221b;border:3px solid #6b5b4b;padding:0;display:grid;place-items:center;overflow:visible;color:inherit}
+.pn img{width:44px;height:44px;object-fit:contain}
+.pn i{position:absolute;left:-4px;top:-4px;min-width:22px;height:22px;border-radius:11px;background:#e8912a;color:#2a1a08;font-style:normal;font-size:12px;font-weight:700;display:grid;place-items:center}
+.pn em{position:absolute;bottom:-12px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;color:#f6c46a;white-space:nowrap}
+.pn.clr{border-color:#6cc070}.pn.lock{opacity:.45;filter:grayscale(1)}.pn.lock i{background:#444;color:#ccc}
+.pn.next{border-color:#f2a33a;animation:pnp 1.4s ease-in-out infinite}
+.pn.sel{box-shadow:0 0 0 3px #fff6}
+.pn.bossn{width:72px;height:72px;border-color:#c0392b}
+@keyframes pnp{50%{box-shadow:0 0 0 6px rgba(242,163,58,.35)}}
+.pdet{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:12px!important}
+.pdet img{width:64px;height:56px;object-fit:contain}.pdet b{display:block;font-size:16px}.pdet small{color:var(--mut);font-size:12px}
+.pdet.lock{opacity:.6}.pdet .btn{min-height:46px;padding:0 18px}.pdet .lk{font-size:22px;padding:0 12px}
+@media(prefers-reduced-motion:reduce){.pn.next{animation:none}}
+.pn{border-radius:50%!important;min-height:0!important;width:64px!important;height:64px!important;background:#2a221b!important}.pn.bossn{width:72px!important;height:72px!important}.pn.clr{background:#1f2a1f!important}

@@ -488,7 +488,7 @@ const areaOpen=k=>{const i=AREAS.findIndex(a=>a.k===k);return i<=startIdx()||bos
 const stageOpen=st=>areaOpen(st.area)&&(st.n===1||mpOf(sid2(st.area,st.n-1)).c>0);
 const areaProg=a=>{const ss=stages().filter(x=>x.area===a.k);return{ss,done:ss.filter(x=>mpOf(x.id).c>0).length}};
 const curArea=()=>{const si=startIdx();return AREAS.slice(si).concat(AREAS.slice(0,si)).find(a=>a.k!=='boss'&&areaProg(a).done<areaProg(a).ss.length)||AREAS[5]};
-let mapSel=null;
+let mapSel=null,mapDet=null,stSel=null;
 let lockT=0;
 function lockMsg(nm,pv){
   const el=$('#lockmsg');SND.se&&SND.se('ng');
@@ -532,18 +532,27 @@ function renderMap(){
   const fog=ru?`<img class="wmist reveal" src="/quest/mist.webp" alt="" style="${mm(ru)}">`:'';
   try{localStorage.setItem('kanji-wo',JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
-  let panel='';
-  if(sel.k!=='boss'){const p=areaProg(sel);
-    const lk=!areaOpen(sel.k),pv=AREAS[AREAS.findIndex(a=>a.k===sel.k)-1];
-    panel=`<div class="wpanel${lk?' locked':''}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${lk?'🔒 ？？？':sel.nm}</h3><span class="tag">${lk?'？？':SUB[sel.k]+' ・ '+p.done+'/'+p.ss.length}</span></div>
-    ${lk?`<p class="sm" style="margin:6px 0 10px;color:var(--acc)">「${areaOpen(pv.k)?pv.nm:'？？？'}」のボスを倒すと、この世界が姿をあらわす。</p>`:AREAS.findIndex(a=>a.k===sel.k)<startIdx()?'<p class="sm mut" style="margin:4px 0 0">スキップ済み。いつでも挑戦できるよ。</p>':''}
-    ${lk?'':p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
-      return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・正解${x.need}問で撃破・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
-  el.innerHTML=`<div class="wmap" style="margin-top:14px"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div>${panel}`;
+  if(mapDet&&mapDet!=='boss'&&areaOpen(mapDet)){
+    const ar=AREAS.find(x=>x.k===mapDet),p=areaProg(ar);
+    if(!stSel||!p.ss.some(x=>x.id===stSel))stSel=(p.ss.find(x=>!mpOf(x.id).c&&stageOpen(x))||p.ss[0]).id;
+    const sx=p.ss.find(x=>x.id===stSel),sm=mpOf(sx.id),sop=stageOpen(sx);
+    const rows=[];for(let i=0;i<p.ss.length;i+=4){const r=p.ss.slice(i,i+4);rows.push(Math.floor(i/4)%2?r.reverse():r)}
+    const nd=x=>{const m=mpOf(x.id),op=stageOpen(x),isNext=op&&!m.c;
+      return `<button class="pn${m.c?' clr':''}${op?'':' lock'}${isNext?' next':''}${x.id===stSel?' sel':''}${x.boss?' bossn':''}" data-ps="${x.id}" aria-label="${x.n}. ${esc(x.name)}"><img src="/quest/${x.img}.webp" alt=""><i>${op?x.n:'🔒'}</i>${m.c?`<em>${'★'.repeat(m.s)}</em>`:''}</button>`};
+    el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:12px"><button id="mback">‹ マップへ</button><span class="tag">${SUB[ar.k]} ・ ${p.done}/${p.ss.length}</span></div>
+    <h2 style="margin:10px 0 4px">${esc(ar.nm)}</h2>
+    <div class="ppath">${rows.map((r,ri)=>`<div class="pr${ri%2?' rev':''}">${r.map(nd).join('')}</div>`).join('')}</div>
+    <div class="card pdet${sop?'':' lock'}"><img src="/quest/${sx.img}.webp" alt=""><div><b>${sx.n}. ${esc(sx.name)}</b><small>${sx.rank}・正解${sx.need}問で撃破・${'♥'.repeat(sx.h)}${sm.c?'　'+'★'.repeat(sm.s)+'☆'.repeat(3-sm.s)+'　'+sm.n+'回':''}</small></div>${sop?`<button class="btn" data-st="${sx.id}">${sm.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`;
+    return;
+  }
+  mapDet=null;
+  el.innerHTML=`<div class="wmap" style="margin-top:14px"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div><div class="sm mut" style="text-align:center;margin-top:8px">行きたい場所をタップ</div>`;
 }
 $('#v-map').addEventListener('click',e=>{
   const a=e.target.closest('[data-area]');
-  if(a){if(a.dataset.area==='boss'){if(!areaOpen('k1')){lockMsg('？？？',areaOpen('k2')?AREAS[4].nm:'？？？');return}location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=a.dataset.area;renderMap();bgmSync();const p=document.querySelector('.wpanel');if(p)p.scrollIntoView({behavior:'smooth',block:'start'});return}
+  if(a){if(a.dataset.area==='boss'){if(!areaOpen('k1')){lockMsg('？？？',areaOpen('k2')?AREAS[4].nm:'？？？');return}location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=mapDet=a.dataset.area;stSel=null;renderMap();bgmSync();window.scrollTo(0,0);return}
+  if(e.target.closest('#mback')){mapDet=null;renderMap();window.scrollTo(0,0);return}
+  const ps=e.target.closest('[data-ps]');if(ps){stSel=ps.dataset.ps;renderMap();return}
   const b=e.target.closest('[data-st]');if(b){const st=stages().find(x=>x.id===b.dataset.st);if(st)startStage(st)}
 });
 function startStage(st){
@@ -1325,3 +1334,5 @@ $('#v-me').addEventListener('click',e=>{
   const c=e.target.closest('[data-cd]');if(c){calSel=c.dataset.cd;renderMe();return}
   const m=e.target.closest('[data-cm]');if(m){calM+=+m.dataset.cm;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}renderMe()}
 });
+
+document.querySelector('#tabs a[href="#map"]').addEventListener('click',()=>{if(mapDet){mapDet=null;if(location.hash==='#map')renderMap()}});
