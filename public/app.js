@@ -257,17 +257,14 @@ function renderShop(){
   const el=$('#v-shop'),p=S.pf;if(!p){el.innerHTML='';return}
   const cur=p.skin||0;if(shopSel==null)shopSel=cur;
   const sk=SKINS.find(x=>x.id===shopSel)||SKINS[0],coins=coinsLeft(),own=owns(sk.id),eq=sk.id===cur;
-  el.innerHTML=`<h2 style="margin-top:18px">ショップ</h2>
-  <div class="card shoptop"><div class="shopcoin">所持コイン <b>🪙${coins}</b></div>
-    <div class="shopimg"><img src="${heroImg(p.hero,sk.id,heroStage())}" alt="${esc(sk.n)}" class="shophero" id="shero" style="height:${heroH(260,{hero:p.hero,skin:sk.id})}px"></div>
-    <b class="shopnm">${esc(sk.n)}</b><div class="sm mut">${esc(sk.d)}</div>
-    ${eq?'<button class="btn shopact" disabled>装備中</button>'
-      :own?`<button class="btn shopact" data-equip="${sk.id}">装備する</button>`
-      :`<button class="btn shopact" data-buy="${sk.id}" ${coins>=sk.c?'':'disabled'}>🪙${sk.c} で購入する</button>${coins>=sk.c?'':`<div class="sm mut" style="margin-top:6px">あと ${sk.c-coins}コイン。ステージを初めてクリアすると🪙20</div>`}`}
-    <div id="shopmsg" class="sm" style="min-height:1.4em;margin-top:6px;color:var(--acc)"></div></div>
-  <h3 style="margin:18px 0 6px">スキン</h3>
-  <div class="skins">${SKINS.map(x=>{const o=owns(x.id);return `<button class="skin${x.id===shopSel?' sel':''}" data-sk="${x.id}" aria-pressed="${x.id===shopSel}"><span class="skimg"><img src="${heroImg(p.hero,x.id,heroStage())}" alt="" loading="lazy" style="height:${heroH(120,{hero:p.hero,skin:x.id})}px"></span><b>${esc(x.n)}</b><small>${x.id===cur?'装備中':o?'所持':'🪙'+x.c}</small></button>`}).join('')}</div>
-  <p class="sm mut">主人公の性別と、いまの成長（Lv.${questLv().lv}）にあわせた見た目になる。性別は相棒タブで変えられる。</p><a href="#skin" class="btn" style="display:block;text-align:center;text-decoration:none;line-height:48px">着せかえ画面へ</a>`;
+  const act=eq?'<button class="btn shopact" disabled>✔ 装備中</button>'
+    :own?`<button class="btn shopact" data-equip="${sk.id}">装備する</button>`
+    :`<button class="btn shopact" data-buy="${sk.id}" ${coins>=sk.c?'':'disabled'}>${coins>=sk.c?'🪙'+sk.c+' で買う':'あと 🪙'+(sk.c-coins)}</button>`;
+  el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">ショップ</h2><span class="shopcoin2">🪙 ${coins}</span></div>
+  <div class="card shopsel"><div class="shopimg2"><img src="${heroImg(p.hero,sk.id,heroStage())}" alt="${esc(sk.n)}" class="shophero" id="shero" style="height:${heroH(170,{hero:p.hero,skin:sk.id})}px"></div>
+    <div class="shopinfo"><b class="shopnm">${esc(sk.n)}</b><div class="sm mut">${esc(sk.d)}</div>${act}<div id="shopmsg" class="sm" style="min-height:1.3em;color:var(--acc)"></div></div></div>
+  <div class="sm mut" style="margin:14px 0 8px">好きな服をえらぶ（コインはステージの初クリアでもらえる）</div>
+  <div class="skins2">${SKINS.map(x=>{const o=owns(x.id),st=x.id===cur?'<em class="eq">装備中</em>':o?'<em>持っている</em>':`<em class="pr${coins>=x.c?' can':''}">🪙${x.c}</em>`;return `<button class="skin2${x.id===shopSel?' sel':''}" data-sk="${x.id}" aria-pressed="${x.id===shopSel}"><span class="skimg"><img src="${heroImg(p.hero,x.id,heroStage())}" alt="" loading="lazy" style="height:${heroH(96,{hero:p.hero,skin:x.id})}px"></span><b>${esc(x.n)}</b>${st}</button>`}).join('')}</div>`;
 }
 $('#v-shop').addEventListener('click',e=>{
   const p=S.pf;if(!p)return;
