@@ -368,17 +368,16 @@ function tutCtx(){
 function renderTutor(){
   const el=$('#v-tutor'),av='/quest/tutor_face.webp';
   const msgs=TUT.map((m,i)=>m.r==='q'?tutQuizHtml(m,i,av):m.r==='p'?`<div class="tm a"><img src="${av}" alt=""><p class="tplan">${esc(m.t)}</p></div>`:m.r==='u'?`<div class="tm u"><p>${m.img?'📷 ':''}${esc(m.t)}</p></div>`:`<div class="tm a${m.err?' err':''}"><img src="${av}" alt=""><p>${esc(m.t)}</p></div>`).join('');
-  el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:18px"><h2 style="margin:0">AI家庭教師</h2>${TUT.length?'<button id="tclr" class="sm">会話を消す</button>':''}</div>
-  <div class="tcard"><img class="tfig" src="/quest/tutor.webp" alt="AI家庭教師の先生"><div class="tsay"><b>先生</b><p>${esc(tutHello())}</p></div></div>
-  <p class="sm mut" style="margin:8px 0 0">法律の用語、問題の理由、勉強の進め方など、なんでも質問できる。あなたの学習状況をふまえて答える。</p>
+  el.innerHTML=`${TUT.length?'<div class="row" style="justify-content:flex-end;margin-top:10px"><button id="tclr" class="sm">会話を消す</button></div>':''}
+  <div class="tcard${TUT.length?' mini':''}" style="margin-top:${TUT.length?4:16}px"><img class="tfig" src="/quest/tutor.webp" alt="AI家庭教師の先生"><div class="tsay"><b>先生</b><p>${esc(tutHello())}</p></div></div>
   ${aiOn?'':'<div class="card soft sm">AI機能は準備中（サーバーの設定待ち）。</div>'}
   <div class="tlog" id="tlog">${msgs}${tutBusy?`<div class="tm a"><img src="${av}" alt=""><p class="mut">考え中…</p></div>`:''}</div>
   <div class="tacts"><button data-ta="plan">📋 今日のプラン</button><button data-ta="quiz">✏️ 先生が出題</button><button data-ta="weak">🎯 弱点を相談</button><button data-ta="img">📷 写真で質問</button></div>
   <input type="file" id="timg" accept="image/*" hidden>
   ${tutImg?`<div class="tpre"><img src="${tutImg}" alt="添付した写真"><button id="timgx" class="sm">取り消す</button></div>`:''}
-  ${TUT.length?'':`<div class="chips tsug">${TSUG.map(t=>`<button data-ts="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
+  ${TUT.length?'':`<div class="chips tsug">${TSUG.slice(0,3).map(t=>`<button data-ts="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
   <div class="tin"><textarea id="tq" rows="2" maxlength="800" placeholder="質問を入力" aria-label="家庭教師への質問" ${aiOn?'':'disabled'}>${esc(tutDraft)}</textarea><button class="btn" id="tsend" ${aiOn&&!tutBusy?'':'disabled'}>送信</button></div>
-  <div class="sm mut" style="margin-top:6px">AIの答えはまちがえることがある。大事な点は辞書や公式の資料で確かめよう。</div>`;
+  <div class="sm mut" style="margin-top:4px;font-size:11px;text-align:center">AIの答えはまちがえることがあるよ</div>`;
   const lg=$('#tlog');if(lg&&TUT.length)lg.lastElementChild.scrollIntoView({block:'nearest'});
 }
 function tutHello(){
@@ -537,11 +536,10 @@ function renderMap(){
   if(sel.k!=='boss'){const p=areaProg(sel);
     const lk=!areaOpen(sel.k),pv=AREAS[AREAS.findIndex(a=>a.k===sel.k)-1];
     panel=`<div class="wpanel${lk?' locked':''}"><div class="row" style="justify-content:space-between"><h3 style="margin:0">${lk?'🔒 ？？？':sel.nm}</h3><span class="tag">${lk?'？？':SUB[sel.k]+' ・ '+p.done+'/'+p.ss.length}</span></div>
-    ${lk?`<p class="sm" style="margin:6px 0 10px;color:var(--acc)">「${areaOpen(pv.k)?pv.nm:'？？？'}」のボスを倒すと、この世界が姿をあらわす。</p>`:AREAS.findIndex(a=>a.k===sel.k)<startIdx()?'<p class="sm mut" style="margin:6px 0 0">実力チェックで、ここはスキップできた。遊びたくなったら、いつでも挑戦できる。</p>':''}
-    ${lk?'':`<p class="sm mut" style="margin:6px 0 10px">弱い敵8体と中くらいの敵7体を倒すと、最後にボスが待っている。敵ごとに出る問題（8〜12問）と順番は決まっていて、ライフが0になったら最初からやり直し。同じ問題を何度も解いて覚えよう。</p>`}
+    ${lk?`<p class="sm" style="margin:6px 0 10px;color:var(--acc)">「${areaOpen(pv.k)?pv.nm:'？？？'}」のボスを倒すと、この世界が姿をあらわす。</p>`:AREAS.findIndex(a=>a.k===sel.k)<startIdx()?'<p class="sm mut" style="margin:4px 0 0">スキップ済み。いつでも挑戦できるよ。</p>':''}
     ${lk?'':p.ss.map(x=>{const m=mpOf(x.id),op=stageOpen(x);
       return `<div class="stg${op?'':' lock'}${m.c?' clr':''}"><img src="/quest/${x.img}.webp" alt=""><div><b>${x.n}. ${esc(x.name)}</b><small>${x.rank}・正解${x.need}問で撃破・${'♥'.repeat(x.h)}${m.c?'　'+'★'.repeat(m.s)+'☆'.repeat(3-m.s)+'　挑戦'+m.n+'回':''}</small></div>${op?`<button data-st="${x.id}">${m.c?'再戦':'挑戦'}</button>`:'<span class="lk">🔒</span>'}</div>`}).join('')}</div>`}
-  el.innerHTML=`<h2 style="margin-top:18px">ワールドマップ</h2><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div>${panel}`;
+  el.innerHTML=`<div class="wmap" style="margin-top:14px"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div>${panel}`;
 }
 $('#v-map').addEventListener('click',e=>{
   const a=e.target.closest('[data-area]');
@@ -748,7 +746,7 @@ const CI=()=>ctype==='cloze'?CL:N;
 const nBlank=t=>(t.match(/\{\{/g)||[]).length;
 function renderCMenu(){
   $('#ctypes').innerHTML=[['cloze','四字熟語'],['num','熟字訓']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${ctype===k}">${v}</button>`).join('');
-  $('#chelp').textContent=ctype==='cloze'?'四字熟語の空欄をタップして答えを確認。思い出せたかを自分で判定する。':'読みにくい熟字訓・当て字。間隔反復で出し直す。';
+  $('#chelp').hidden=true;$('#chelp').textContent=ctype==='cloze'?'四字熟語の空欄をタップして答えを確認。思い出せたかを自分で判定する。':'読みにくい熟字訓・当て字。間隔反復で出し直す。';
   const P=CI(),due=P.filter(x=>isDue(x[0])),fresh=P.filter(x=>!S.it[x[0]]),weak=P.filter(x=>['redo','unsure'].includes(status(x[0])));
   const M=[['due','今日の復習',due.length],['new','新しいカード',Math.min(10,fresh.length)],['weak','苦手な問題',Math.min(20,weak.length)],['all','全部まとめて（20枚）',Math.min(20,P.length)]];
   $('#cmodes').innerHTML=M.map(m=>`<button class="card" style="display:block;width:100%;text-align:left" data-c="${m[0]}" ${m[2]?'':'disabled'}><div class="row" style="justify-content:space-between"><b style="font-size:17px">${m[1]}</b><b style="color:var(--acc);font-size:20px">${m[2]}枚</b></div></button>`).join('');
@@ -863,12 +861,11 @@ function renderMock(){
 function renderMmenu(){
   const hist=(S.mock||[]).filter(x=>x.v===2).slice(-5).reverse();
   const pcts=(S.mock||[]).filter(x=>x.v===2).map(x=>x.ok/x.tot);
-  $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で合格の目安をとれば撃破。本番を意識して挑め！</div></div></div><h2>模擬試験（4択）</h2>
-  <p class="mut sm" style="margin-top:-6px">級を選んで、時間を測って解く。終わると採点と分野ごとの弱点が出て、間違えた問題は明日の復習に回る。</p>
+  $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で合格の目安をとれば撃破。本番を意識して挑め！</div></div></div>
   <div class="chips" id="mchips">${MORDER.map(k=>`<button data-mk="${k}" aria-pressed="${mkyu===k}">${SUB[k]}</button>`).join('')}</div>
   ${MP.map(p=>`<button class="card mpre" data-mp="${p.k}"><div class="row"><b>${SUB[mkyu]} ${p.n}</b><b style="color:var(--acc)">${p.q}問・${p.m}分</b></div><div class="sm mut" style="margin-top:4px">${p.d}（合格の目安 ${PTS[mkyu]}%）</div></button>`).join('')}
-  <div class="card soft sm" style="margin-top:14px"><b>出題のしくみ</b><br>このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div>
-  ${hist.length?`<h2>これまでの成績</h2><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${/本番/.test(x.n)?x.ok*4+'点 / 200点':x.ok+' / '+x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div>`:''}`;
+  <details class="fold"><summary>出題のしくみ</summary><div class="sm" style="padding-bottom:4px">このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div></details>
+  ${hist.length?`<details class="fold"><summary>これまでの成績</summary><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${/本番/.test(x.n)?x.ok*4+'点 / 200点':x.ok+' / '+x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div></details>`:''}`;
 }
 function renderMpre(){
   const pm=PTS[mkyu]||70;
@@ -978,18 +975,19 @@ function renderFriends(){
   if(!d){el.innerHTML=`<h2>フレンド・共闘</h2><div class="card soft"><p>${FR.err?esc(FR.err):'読み込み中…'}</p></div>`;if(!FR.t)frStart();return}
   if(!FR.t)frStart();
   const msg=FR.msg?`<div class="sm" style="margin:6px 0;color:var(--acc)">${esc(FR.msg)}</div>`:'';
-  el.innerHTML=`<h2>フレンド・共闘</h2>
+  el.innerHTML=`<h2 class="nofold" style="margin-top:14px">フレンド・共闘</h2>
   <div class="card soft"><div class="sm mut">あなたのフレンドコード</div><div class="frcode" id="frc">${fcode(d.code)}</div>
   <div class="row"><button id="frcopy">コピー</button>${navigator.share?'<button id="frshare">送る</button>':''}</div>
-  <p class="sm mut" style="margin:8px 0 0">このコードは、友だちに教えるためのもの。同期コード（他の端末で続ける用）とは別物だよ。</p></div>
-  <div class="card"><h3>フレンドを追加</h3><div class="row"><input id="frin" aria-label="フレンドコード" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" style="flex:1;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)"><button class="btn" id="frreq">申請する</button></div>${msg}</div>
+</div>
+  <h3>フレンドを追加</h3><div class="card"><div class="row"><input id="frin" aria-label="フレンドコード" placeholder="XXXX-XXXX" maxlength="9" autocapitalize="characters" style="flex:1;min-height:44px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:var(--bg);color:var(--ink)"><button class="btn" id="frreq">申請する</button></div>${msg}</div>
   ${d.reqs.length?`<h3>届いている申請</h3>${d.reqs.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">Lv.${p.lv||1}</span></div><div class="row" style="gap:6px"><button class="btn" data-acc="${p.code}">承認</button><button data-dec="${p.code}">見送る</button><button data-blk="${p.code}">ブロック</button></div></div>`).join('')}`:''}
   <h3>共闘ボス</h3>${d.rooms.length?d.rooms.map(roomHTML).join(''):'<div class="card soft sm">フレンドを誘って、同じボスを2人で倒そう。それぞれ自分のペースで解いて、正解の数だけボスのHPが減る。時間は48時間。</div>'}
   ${rankHTML(d)}
   <h3>フレンド（${d.friends.length}）</h3>${d.friends.length?d.friends.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">${p.ti?'🏅'+esc(p.ti)+'　':''}Lv.${p.lv||1} ・ 🔥${p.st||0}日 ・ 正答率${p.acc||0}%</span></div>
   <div class="row" style="gap:6px"><button class="btn" data-inv="${p.code}">共闘に誘う</button><button data-del="${p.code}">削除</button><button data-blk="${p.code}">ブロック</button></div>
   ${FR.inv===p.code?`<div class="chips" style="flex:1 1 100%">${Object.entries(SUB).map(([k,v])=>`<button data-mk="${k}">${v}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="card soft sm">まだフレンドがいない。コードを教え合って追加しよう。</div>'}
-  <p class="sm mut">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・今週の問題数・クリアしたステージ数・称号・見た目だけ（ランキングにも使われる）。</p>`;
+  <p class="sm mut" style="font-size:11px">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・今週の問題数・クリアしたステージ数・称号・見た目だけ（ランキングにも使われる）。</p>`;
+  foldify(el,['届いている申請','共闘ボス','ランキング','フレンド（*']);
 }
 function renderFPlay(){
   const el=$('#v-friends'),P=FR.play,r=P.room,[img,bn]=frBoss(r.k),i=r.m[r.me].n,hp=r.hp;
@@ -1058,6 +1056,19 @@ const DOCS=[
 ['フレンドと安全のルール',`<ul><li>ニックネームに、本名・学校名・住所などを使わないでください。</li><li>知らない人のフレンドコードに、むやみに申請しないでください。</li><li>フレンドコードを SNS などに公開すると、知らない人から申請が来ることがあります。教えるのは、安心できる友だちだけにしましょう。</li><li>いやなことがあったら、その相手を「削除」または「ブロック」してください。ブロックすると、フレンドから外れ、相手からの申請も届きません（相手には通知されません）。</li><li>共闘の問題は、自分の力で解いて楽しみましょう。</li></ul>`],
 ['AI家庭教師について',`<ul><li>人工知能が答えています。まちがうことがあります。</li><li>個人を特定できる情報は入力しないでください。</li><li>入力した内容は、回答を作るために外部のAI提供事業者に送信されます。</li><li>医療・法律・お金などの相談には使わないでください。</li><li>写真には、顔・住所・名前など、個人がわかるものを写さないでください。</li><li>先生の出題は、AIがその場で作ったオリジナル問題です。まちがいが混じることがあるので、気になる点は辞書で確かめてください。</li><li>過去問の問題文を出すことはしません。</li></ul>`]];
 
+/* 見出しごとに折りたたむ（開閉状態は保持） */
+const FOLDOPEN={};
+function foldify(box,openDefault){
+  if(!box)return;const kids=[...box.children];let cur=null;
+  kids.forEach(k=>{
+    if((k.tagName==='H2'||k.tagName==='H3')&&!k.classList.contains('nofold')){
+      const t=k.textContent.trim(),d=document.createElement('details');d.className='fold';
+      d.open=t in FOLDOPEN?FOLDOPEN[t]:(openDefault||[]).some(o=>o.endsWith('*')?t.startsWith(o.slice(0,-1)):o===t);
+      d.addEventListener('toggle',()=>{FOLDOPEN[t]=d.open});
+      const sm=document.createElement('summary');sm.textContent=t;d.appendChild(sm);box.replaceChild(d,k);cur=d;
+    }else if(cur&&k.tagName!=='DETAILS'||(cur&&k.classList.contains('docs')))cur.appendChild(k);
+  });
+}
 function renderSettings(){
   const p=S.pf||{},goal=S.goal||30;
   $('#setmain').innerHTML=`<h3 class="qmh">プロフィール</h3><div class="card"><h3>ニックネーム</h3><input id="setnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="ぼうけんしゃ" aria-label="ニックネーム" style="width:100%;min-height:46px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:var(--bg);color:var(--ink)"><div class="sm mut" style="margin-top:6px">フレンドにも表示される。本名や学校名は使わないでね。</div></div>
@@ -1067,6 +1078,7 @@ function renderSettings(){
   $('#setmore').innerHTML=`<h3 class="qmh">実力チェック</h3><div class="card"><div class="sm mut" style="margin-bottom:8px">${S.pf&&S.pf.pl?'いまのスタート：'+AREAS[startIdx()].nm+'（'+SUB[AREAS[startIdx()].k]+'）':'まだ受けていない'}。やり直すと、いちど開いた世界は閉じないまま、スタート地点が上がることがある。</div><button id="splc">実力チェックをやり直す</button></div><h3 class="qmh">サウンド</h3><div class="card"><div class="row" style="justify-content:space-between"><b>BGM</b><button id="sbgm" aria-pressed="${SND.cfg.bgm?1:0}">${SND.cfg.bgm?'ON':'OFF'}</button></div><div class="row" style="justify-content:space-between;margin-top:10px"><b>効果音</b><button id="sse" aria-pressed="${SND.cfg.se?1:0}">${SND.cfg.se?'ON':'OFF'}</button></div><div style="margin-top:12px"><label class="sm">音量<input type="range" id="svol" min="0" max="100" value="${Math.round(SND.cfg.vol*100)}" style="width:100%"></label></div><div class="sm mut" style="margin-top:6px">音は端末の中でつくっていて、通信はしない。画面を一度さわってから鳴る。</div></div><h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
   <h3 class="qmh">利用規約・ご案内</h3>${DOCS.map((d,i)=>`<details class="card lesson docs"><summary>${esc(d[0])}</summary>${d[1]}</details>`).join('')}
   <h3 class="qmh">アプリ情報</h3><div class="card"><div class="row" style="justify-content:space-between"><span>バージョン</span><b>${APP_VER}</b></div>${OPERATOR?`<div class="row" style="justify-content:space-between;margin-top:6px"><span>運営者</span><b>${esc(OPERATOR)}</b></div>`:''}<div class="sm mut" style="margin-top:8px">漢字クエストは、日本漢字能力検定協会とは関係のない非公式アプリです。「漢検」は同協会の登録商標です。<br>追加の問題は、JMdict・KANJIDIC2（© EDRDG、CC BY-SA 4.0）のデータから自動で作ったものです。級の目安は漢字の使いやすさ順の編集者判断で、公式の級別漢字表とは一致しません。間違いに気づいたら教えてください。</div><div class="row" style="margin-top:10px"><button id="setstory">ストーリーをもう一度見る</button></div></div>`;
+  foldify($('#setmain'),['プロフィール','学習']);foldify($('#synccard'));foldify($('#setmore'),[]);
 }
 $('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings();return}
   if(e.target.closest('#splc')){showPlc(true);return}
@@ -1152,12 +1164,13 @@ function renderWeak(){
   const wq=Q.filter(q=>S.it[q[0]]&&(S.it[q[0]].w||0)>0&&wsc(q[0])>0).sort((a,b)=>wsc(b[0])-wsc(a[0])).slice(0,10);
   const col=a=>a<.6?'var(--ng)':a<.8?'var(--s-unsure)':'var(--ok)';
   const row=o=>`<div class="srow"><div class="row" style="justify-content:space-between"><b style="font-size:15px">${SUB[o.k]}・${esc(o.u)}</b><span class="sm" style="color:${col(o.acc)}">${Math.round(o.acc*100)}%　<span class="mut">（${o.n}回）</span></span></div><div class="bar"><i style="width:${Math.round(o.acc*100)}%;background:${col(o.acc)}"></i></div><div class="row" style="margin-top:6px"><button data-wu="${o.k}|${esc(o.u)}" style="min-height:38px;font-size:14px">この分野を練習</button></div></div>`;
-  el.innerHTML=`<h2 style="margin-top:18px">弱点分析</h2>
+  el.innerHTML=`<h2 class="nofold" style="margin-top:18px">弱点分析</h2>
   <div class="card soft"><div class="stats"><div><b>${tn?Math.round(tr/tn*100)+'%':'—'}</b><span class="sm mut">全体の正答率</span></div><div><b>${tn}</b><span class="sm mut">解いた回数</span></div><div><b style="color:var(--ng)">${wq.length}</b><span class="sm mut">苦手な問題</span></div></div></div>
   ${tn<10?'<div class="card"><p>まだデータが少ない。問題を10回ほど解くと、苦手な分野がここに出てくる。</p><a href="#map" class="btn" style="display:block;text-align:center;text-decoration:none;line-height:48px">マップで問題を解く</a></div>':`
   <h3>苦手な分野（正答率の低い順）</h3><div class="card">${ranked.length?ranked.slice(0,8).map(row).join(''):'<p class="mut sm">3回以上解いた分野がまだない。</p>'}</div>
   ${wq.length?`<h3>苦手な問題トップ${wq.length}</h3><div class="card">${wq.map(q=>{const it=S.it[q[0]];return `<div class="srow"><div class="sm mut">${SUB[q[1]]}・${esc(q[2])}　×${it.w||0} ○${it.r||0}</div><div style="white-space:pre-line">${esc(q[3].length>60?q[3].slice(0,60)+'…':q[3])}</div></div>`}).join('')}<button class="btn" id="wall" style="width:100%;min-height:50px;margin-top:8px">苦手をまとめて解く</button></div>`:''}
   ${few.length&&ranked.length?`<p class="sm mut">${few.length}分野はまだ解いた回数が少ないので、ランキングに入っていない。</p>`:''}`}`;
+  foldify($('#v-weak'),['苦手な分野*']);
 }
 $('#v-weak').addEventListener('click',e=>{
   const u=e.target.closest('[data-wu]');
@@ -1172,13 +1185,13 @@ function renderRecord(){
   for(let i=0;i<W*7;i++){const d=addDays(start,i);cells.push(d>t?`<i class="hm h-"></i>`:`<i class="hm h${lv(S.cnt[d]||0)}" title="${d} ${S.cnt[d]||0}問"></i>`)}
   const wk=Array.from({length:7},(_,i)=>{const d=addDays(t,i-6);return{d,n:S.cnt[d]||0}}),mx=Math.max(10,...wk.map(x=>x.n));
   const mk=(S.mock||[]).slice(-8).reverse();
-  el.innerHTML=`<h2 style="margin-top:18px">学習記録</h2>
+  el.innerHTML=`<h2 class="nofold" style="margin-top:18px">これまでの記録</h2>
   <div class="card soft"><div class="stats"><div><b>${days}</b><span class="sm mut">学習した日</span></div><div><b>${best}</b><span class="sm mut">最長の連続日数</span></div><div><b>${streak()}</b><span class="sm mut">いまの連続</span></div></div>
   <div class="stats" style="margin-top:10px"><div><b>${tc}</b><span class="sm mut">解いた問題</span></div><div><b>${tc?Math.round(tok/tc*100)+'%':'—'}</b><span class="sm mut">正解した割合</span></div><div><b>${Math.floor(tm/60)}<small style="font-size:14px">時間${tm%60}分</small></b><span class="sm mut">修行の時間</span></div></div></div>
   <div class="card"><div class="row" style="justify-content:space-between"><h3 style="margin:0">冒険の進み具合</h3><span class="sm mut">Lv.${questLv().lv}</span></div><div class="bar" style="margin:10px 0 6px"><i style="width:${total?cleared/total*100:0}%"></i></div><div class="sm mut">ステージ ${cleared} / ${total} クリア</div></div>
   <h3>直近7日</h3><div class="card"><div class="wkbars">${wk.map(x=>`<div class="wb"><span class="sm">${x.n||''}</span><i style="height:${Math.max(3,x.n/mx*80)}px"></i><small>${+x.d.slice(8)}日</small></div>`).join('')}</div></div>
-  <h3>学習カレンダー（12週間）</h3><div class="card"><div class="hmap">${cells.join('')}</div><div class="sm mut" style="margin-top:8px">濃いほど、たくさん解いた日（縦は月〜日）</div></div>
   <h3>模擬試験の結果</h3><div class="card">${mk.length?mk.map(x=>{const r=x.tot?Math.round(x.ok/x.tot*100):0,d=new Date(x.t);return `<div class="row sm" style="justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line)"><span>${d.getMonth()+1}/${d.getDate()}　${esc(x.n||'模試')}</span><b>${x.ok}/${x.tot}（${r}%）</b></div>`}).join(''):'<p class="mut sm">まだ模擬試験を受けていない。</p>'}</div>`;
+  foldify(el,['直近7日']);
 }
 
 /* ========= ルーティング ========= */

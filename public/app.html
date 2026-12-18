@@ -108,7 +108,6 @@ nav.tabs a[aria-current]{color:var(--acc)}
 
 <section class="view" id="v-learn">
   <h2>入門講義</h2>
-  <p class="mut">漢検のしくみと、勉強のコツ。最初にここを読んでから、一問一答に進む。</p>
   <div id="lessons"></div>
 </section>
 
@@ -126,9 +125,9 @@ nav.tabs a[aria-current]{color:var(--acc)}
   <div id="cmenu">
     <h2>暗記</h2>
     <div class="chips" id="ctypes"></div>
-    <p class="mut sm" id="chelp" style="margin-top:-2px"></p>
+    <p class="mut sm" id="chelp" style="margin-top:-2px" hidden></p>
     <div id="cmodes"></div>
-    <h3 style="margin-top:20px">まとめ一覧</h3>
+    <h3 style="margin-top:16px;font-size:15px">まとめ一覧</h3>
     <div id="clist"></div>
   </div>
   <div id="cplay" hidden></div>
@@ -153,10 +152,9 @@ nav.tabs a[aria-current]{color:var(--acc)}
 <section class="view" id="v-weak"></section>
 <section class="view" id="v-record"></section>
 <section class="view" id="v-settings">
-  <h2 style="margin-top:18px">設定</h2>
+  <h2 class="nofold" style="margin-top:18px">設定</h2>
   <div id="setmain"></div>
-  <h2>受検日</h2>
-  <div class="card soft"><label class="sm" style="display:flex;gap:10px;align-items:center">受検日<input type="date" id="examd" aria-label="受検日" style="flex:1;min-height:42px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)"></label><div class="sm mut" style="margin-top:6px">決めると、ホームに「受検日まであと◯日」が出る。日程は日本漢字能力検定協会の発表で確認してください。</div></div>
+  <details class="fold"><summary>受検日</summary><div class="card soft"><label class="sm" style="display:flex;gap:10px;align-items:center">受検日<input type="date" id="examd" aria-label="受検日" style="flex:1;min-height:42px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;padding:6px 10px;background:var(--bg);color:var(--ink)"></label><div class="sm mut" style="margin-top:6px">決めると、ホームに「受検日まであと◯日」が出る。日程は日本漢字能力検定協会の発表で確認してください。</div></div></details>
   <div id="synccard"></div>
   <div id="setmore"></div>
 </section>
@@ -164,8 +162,7 @@ nav.tabs a[aria-current]{color:var(--acc)}
 <section class="view" id="v-write">
   <div id="wmenu">
     <h2>書き取り</h2>
-    <p class="mut sm" style="margin-top:-6px">文のカタカナを漢字で書く練習。入力して答え合わせをする。</p>
-    <div id="wlist"></div>
+        <div id="wlist"></div>
   </div>
   <div id="wplay" hidden></div>
 </section>
