@@ -502,3 +502,11 @@ details.fold .card{background:none;border:0;padding:0;box-shadow:none}
 .feed{min-height:48px!important;font-size:16px!important;margin-top:10px!important}
 #v-pet details.fold{margin-top:8px}
 #v-pet details.fold summary{padding:10px 0;font-size:14px}
+
+/* ホーム：コンパクト */
+.qhead{display:flex;justify-content:space-between;align-items:center;width:100%;background:none;border:0;color:inherit;font:inherit;padding:2px 0;min-height:36px}
+.qhead span{color:#f2a33a;font-size:18px}
+#qquests{padding:8px 14px}
+:root[data-skin=quest] .qparty .chars img{max-height:96px}
+:root[data-skin=quest] .qparty{padding-top:4px;padding-bottom:6px}
+.qhead{border:0!important;background:none!important;box-shadow:none!important;padding:2px 0!important}

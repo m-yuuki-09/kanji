@@ -574,7 +574,7 @@ const isGen=q=>/g\d{4}$/.test(q[0]);
 function floorInfo(){return FLOORS.map(k=>{const it=Q.filter(q=>q[1]===k&&!isGen(q)),c=counts(it),got=c.ok+c.perfect;return{k,tot:it.length,got,p:it.length?got/it.length:0}})}
 const sat0=()=>S.pf&&satNow()===0?1:0;
 /* ========= ウィークリーミッション・称号 ========= */
-let qtab='d';
+let qtab='d',qopen=false;
 const wkStart=()=>{const dow=(new Date().getDay()+6)%7;return addDays(today(),-dow)}; // 月曜はじまり
 function wk(){const p=S.pf;if(!p)return{w:'',cl:0,fd:0,co:0,got:[],all:0};if(!p.wk||p.wk.w!==wkStart()){p.wk={w:wkStart(),cl:0,fd:0,co:0,got:[],all:0};saveLocal()}return p.wk}
 const wkDays=()=>{const w=wkStart();let n=0;for(let i=0;i<7;i++){const d=addDays(w,i);if(S.cnt[d]>0||S.mins[d]>0)n++}return n};
@@ -616,12 +616,17 @@ function checkTitles(){const p=S.pf;if(!p||!$('#onb').hidden)return;
   const nw=have.filter(x=>!old.includes(x));if(!nw.length)return;
   p.tl=[...new Set([...old,...have])];p.t=Date.now();persist();
   SND.se('evo');toast('🏅 称号を獲得！<br><b>'+nw.map(id=>esc(TITLES.find(t=>t.id===id).n)).join('、')+'</b>')}
+let tlockOpen=false;
 function renderTitles(){
   const el=$('#v-title'),p=S.pf;if(!p){el.innerHTML='';return}
   const have=new Set(p.tl||[]),cur=p.ti||'';
-  el.innerHTML=`<h2 style="margin-top:18px">称号</h2><div class="card soft"><div class="sm mut">いま着けている称号</div><div style="font-size:20px;margin:6px 0">🏅 ${cur&&have.has(cur)?esc(TITLES.find(t=>t.id===cur).n):'なし'}</div><div class="sm mut">${have.size} / ${TITLES.length} 獲得。着けた称号は、ホームとフレンドの画面に出る。</div></div>
-  ${TITLES.map(t=>{const ok=have.has(t.id);return `<div class="card fr" style="${ok?'':'opacity:.55'}"><span style="font-size:24px">${ok?'🏅':'🔒'}</span><div class="fi"><b>${ok?esc(t.n):'？？？'}</b><span class="sm mut">${esc(t.d)}</span></div>${ok?(t.id===cur?'<button disabled>着けている</button>':`<button data-ti="${t.id}">着ける</button>`):''}</div>`}).join('')}`;
+  const row=t=>{const ok=have.has(t.id);return `<div class="card fr" style="${ok?'':'opacity:.55'}"><span style="font-size:24px">${ok?'🏅':'🔒'}</span><div class="fi"><b>${ok?esc(t.n):'？？？'}</b><span class="sm mut">${esc(t.d)}</span></div>${ok?(t.id===cur?'<button disabled>着けている</button>':`<button data-ti="${t.id}">着ける</button>`):''}</div>`};
+  const got=TITLES.filter(t=>have.has(t.id)),lock=TITLES.filter(t=>!have.has(t.id));
+  el.innerHTML=`<h2 style="margin-top:18px">称号</h2><div class="card soft"><div class="sm mut">いま着けている称号（${have.size} / ${TITLES.length}）</div><div style="font-size:20px;margin:6px 0 0">🏅 ${cur&&have.has(cur)?esc(TITLES.find(t=>t.id===cur).n):'なし'}</div></div>
+  ${got.map(row).join('')}
+  ${lock.length?`<details class="fold" id="tlock"${tlockOpen?' open':''}><summary>まだの称号（${lock.length}）</summary>${lock.map(row).join('')}</details>`:''}`;
 }
+$('#v-title').addEventListener('toggle',e=>{if(e.target.id==='tlock')tlockOpen=e.target.open},true);
 $('#v-title').addEventListener('click',e=>{const b=e.target.closest('[data-ti]');if(!b||!S.pf)return;S.pf.ti=b.dataset.ti;S.pf.t=Date.now();persist();SND.se('buy');renderTitles()});
 const myTitle=()=>{const p=S.pf;if(!p||!p.ti||!(p.tl||[]).includes(p.ti))return'';const t=TITLES.find(x=>x.id===p.ti);return t?t.n:''};
 function nextStage(){const si=startIdx();for(const a of AREAS.slice(si).concat(AREAS.slice(0,si))){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
@@ -639,11 +644,12 @@ function renderQuest(){
   const done=S.cnt[today()]||0,goal=S.goal||30,due=ALLITEMS().filter(x=>isDue(x[0])).length,mins=S.mins[today()]||0;
   const QS=[[`一問一答を${goal}問解く（${Math.min(done,goal)}/${goal}）`,done>=goal,true],[`復習待ちの敵をすべて倒す（残り${due}）`,due===0],[`30分の修行を記録する（${mins}分）`,mins>=30]];
   const nOk=QS.filter(x=>x[1]).length;
-  $('#qquests').innerHTML=qtab==='w'?`<div class="row" style="justify-content:space-between"><b>📅 今週のミッション</b><button class="lnk" data-qt="d">今日のクエスト ›</button></div>${wkHTML()}`
-   :`<div class="row" style="justify-content:space-between"><b>📜 今日のクエスト　${nOk}/${QS.length}</b><button class="lnk" data-qt="w">今週のミッション${wkClaimable()?' ●':''} ›</button></div>
-    ${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span></div>`).join('')}`;
+  const body=qtab==='w'?`<div class="row" style="justify-content:flex-end"><button class="lnk" data-qt="d">今日のクエスト ›</button></div>${wkHTML()}`
+   :`${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span></div>`).join('')}<div class="row" style="justify-content:flex-end"><button class="lnk" data-qt="w">今週のミッション${wkClaimable()?' ●':''} ›</button></div>`;
+  $('#qquests').innerHTML=`<button class="qhead" data-qo="1" aria-expanded="${qopen}"><b>📜 今日のクエスト　${nOk}/${QS.length}${wkClaimable()?' ●':''}</b><span>${qopen?'−':'＋'}</span></button>${qopen?body:''}`;
 }
 $('#v-home').addEventListener('click',e=>{
+  const qo=e.target.closest('[data-qo]');if(qo){qopen=!qopen;renderQuest();return}
   const qt=e.target.closest('[data-qt]');if(qt){qtab=qt.dataset.qt;renderQuest();return}
   const wc=e.target.closest('[data-wc]');if(wc){wkClaim(wc.dataset.wc);return}
   if(e.target.closest('#qcont')){const n=nextStage();if(n)startStage(n.st);else location.hash='#mock';return}
@@ -690,15 +696,17 @@ function buildAuto(P,n){
   return shuffle(list);
 }
 function startQuiz(list,again,x){sess=Object.assign({list,i:0,ok:0,ng:0,ans:null,again},x||{});$('#qmenu').hidden=true;$('#qplay').hidden=false;renderQ();bgmSync()}
+let qunOpen=false;
 function renderQMenu(){
   $('#qchips').innerHTML=[['all','すべて'],...Object.entries(SUB)].map(([k,v])=>`<button data-s="${k}" aria-pressed="${qsub===k}">${v}</button>`).join('');
   const P=qpool(),due=P.filter(q=>isDue(q[0])),fresh=P.filter(q=>!S.it[q[0]]),weak=P.filter(q=>['redo','unsure'].includes(status(q[0])));
   const units=qsub==='all'?[]:[...new Set(P.map(q=>q[2]))];
-  $('#qunits').innerHTML=units.length?`<h3 style="margin:14px 0 2px">単元から選ぶ</h3>`+units.map(u=>{const it=P.filter(q=>q[2]===u),c=counts(it);
-    return `<div class="unit"><div><div class="nm">${esc(u)} <span class="mut sm">${it.length}問</span></div>${stk(c)}</div><button data-u="${esc(u)}">解く</button></div>`}).join(''):'';
+  $('#qunits').innerHTML=units.length?`<details class="fold" ${qunOpen?'open':''} id="qud"><summary>単元から選ぶ（${units.length}）</summary>`+units.map(u=>{const it=P.filter(q=>q[2]===u),c=counts(it);
+    return `<div class="unit"><div><div class="nm">${esc(u)} <span class="mut sm">${it.length}問</span></div>${stk(c)}</div><button data-u="${esc(u)}">解く</button></div>`}).join('')+'</details>':'';
   const M=[['auto','おまかせ',Math.min(20,P.length),''],['due','今日の復習',due.length,'復習の日が来た問題'],['new','新しい問題',Math.min(10,fresh.length),'まだ解いていない問題を10問'],['weak','苦手な問題',weak.length,'間違えた問題と、定着しきっていない問題'],['rand','ランダム',Math.min(10,P.length),'範囲内から無作為に']];
-  $('#qmodes').innerHTML=`<h3 style="margin:18px 0 8px">やり方をえらぶ</h3><div class="mgrid">`+M.map((m,i)=>`<button class="card mcard${i===0?' main':''}" data-m="${m[0]}" ${m[2]?'':'disabled'}><b class="mt">${m[1]}</b><b class="mn">${m[2]}<small>問</small></b></button>`).join('')+`</div>`;
+  $('#qmodes').innerHTML=`<div class="mgrid" style="margin-top:12px">`+M.map((m,i)=>`<button class="card mcard${i===0?' main':''}" data-m="${m[0]}" ${m[2]?'':'disabled'}><b class="mt">${m[1]}</b><b class="mn">${m[2]}<small>問</small></b></button>`).join('')+`</div>`;
 }
+$('#qunits').addEventListener('toggle',e=>{if(e.target.id==='qud')qunOpen=e.target.open},true);
 $('#qchips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){qsub=b.dataset.s;renderQMenu()}});
 $('#qmenu').addEventListener('click',e=>{
   const u=e.target.closest('[data-u]');
