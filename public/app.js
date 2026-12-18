@@ -23,6 +23,7 @@ title:'<path d="M12 3.5l2.4 5 5.4.7-4 3.7 1 5.4-4.8-2.7-4.8 2.7 1-5.4-4-3.7 5.4-
 weak:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1"/>',
 record:'<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>',
 friends:'<circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9.5" r="2.6"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5M15.5 14.2c2.9-.4 5.5 1.3 5.5 4.3"/>',
+me:'<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.2 3.6-7 8-7s8 2.8 8 7"/>',
 settings:'<circle cx="12" cy="12" r="3.2"/><path d="M12 3v2.5M12 18.5V21M3 12h2.5M18.5 12H21M5.6 5.6l1.8 1.8M16.6 16.6l1.8 1.8M18.4 5.6l-1.8 1.8M7.4 16.6l-1.8 1.8"/>',
 tutor:'<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H11l-4.5 4v-4A2.5 2.5 0 0 1 4 13.5z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/>'};
 const svg=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>`;
@@ -99,8 +100,7 @@ function renderHome(){
     <div class="bar" style="margin-bottom:12px"><i style="width:${Math.min(100,done/goal*100)}%"></i></div>
     <button class="btn" id="goauto" style="width:100%;min-height:52px;font-size:17px">おまかせ出題で始める</button>`;
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
-  const G=[['べんきょう',[['quiz','一問一答',dq],['write','書き取り',0],['cards','暗記カード',dc],['learn','入門講義',0]]],
-    ['そのほか',[['skin','着せかえ',0],['weak','弱点分析',0],['record','学習記録',0],['title','称号',0],['timer','タイマー',0]]]];
+  const G=[['べんきょう',[['quiz','一問一答',dq],['write','書き取り',0],['cards','暗記カード',dc],['learn','入門講義',0],['timer','タイマー',0]]]];
   $('#quick').innerHTML=G.map(([t,it])=>`<div class="qgh">${t}</div><div class="qg">${it.map(([k,t2,d])=>k==='timer'?`<button id="tmtile" class="qgi"><span class="ic">⏱</span><b>${t2}</b></button>`:`<a href="#${k}" class="qgi"><span class="ic">${svg(k)}</span><b>${t2}</b>${d?`<span class="badge">${d}</span>`:''}</a>`).join('')}</div>`).join('');
   renderQuest();
   const due=ALLITEMS().filter(x=>isDue(x[0])).length;
@@ -175,16 +175,16 @@ function renderPet(){
     <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div>
   <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
   <div class="sm mut" style="text-align:center;margin:6px 0 0">今日あと ${left}回　／　ごはんはログインボーナスでもらえる</div>
-  ${dxCard(p)}
-  ${mys?'':`  <h3 style="margin:22px 0 4px">進化（親密度）</h3>
-  <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div>`}
-  <h3 style="margin:22px 0 4px">主人公の成長（レベル）</h3>
-  <div class="evos h4">${[0,1,2,3].map(i=>{const hs=heroStage(),un=hs>=i,now=hs===i;return `<div class="ev${now?' now':''}${un?'':' lock'}"><span class="evimg"><img src="${heroImg(p.hero,0,i)}" alt="" style="height:${heroH(96,{hero:p.hero},i)}px"></span><b>${HN[i]}</b><small>Lv.${HLV[i]}〜</small><em>${now?'いまここ':un?'成長ずみ':'あと Lv.'+(HLV[i]-L.lv)}</em></div>`}).join('')}</div>
-  <h3 style="margin:22px 0 6px">なまえ・見た目</h3>
-  <div class="card"><label class="sm mut" for="pnick">相棒のニックネーム（12字まで）</label>
+  <details class="fold"${mys?' open':''}><summary>相棒しんだん（10日間）</summary>${dxCard(p)}</details>
+  ${mys?'':`<details class="fold"><summary>進化のようす</summary>
+  <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div></details>`}
+  <details class="fold"><summary>主人公の成長</summary>
+  <div class="evos h4">${[0,1,2,3].map(i=>{const hs=heroStage(),un=hs>=i,now=hs===i;return `<div class="ev${now?' now':''}${un?'':' lock'}"><span class="evimg"><img src="${heroImg(p.hero,0,i)}" alt="" style="height:${heroH(96,{hero:p.hero},i)}px"></span><b>${HN[i]}</b><small>Lv.${HLV[i]}〜</small><em>${now?'いまここ':un?'成長ずみ':'あと Lv.'+(HLV[i]-L.lv)}</em></div>`}).join('')}</div></details>
+  <details class="fold"><summary>名前・主人公の性別</summary>
+  <div class="card" style="margin-top:8px"><label class="sm mut" for="pnick">相棒のニックネーム（12字まで）</label>
     <input id="pnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="${mys?'？？？':D.st[st]}" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:6px 0 12px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#17130f;color:var(--ink)">
     <div class="sm mut" style="margin-bottom:6px">主人公</div>
-    <div class="row"><button class="chipb" data-hero="m" aria-pressed="${p.hero!=='f'}">男性</button><button class="chipb" data-hero="f" aria-pressed="${p.hero==='f'}">女性</button></div></div>`;
+    <div class="row"><button class="chipb" data-hero="m" aria-pressed="${p.hero!=='f'}">男性</button><button class="chipb" data-hero="f" aria-pressed="${p.hero==='f'}">女性</button></div></div></details>`;
 }
 $('#v-pet').addEventListener('click',e=>{
   if(e.target.closest('#feed')){const ok=feed();renderPet();if(ok){const im=$('#pimg');im.classList.add('hop');$('#pbub').textContent='もぐもぐ… おいしい！ ありがとう！'}return}
@@ -1183,8 +1183,9 @@ function renderRecord(){
 }
 
 /* ========= ルーティング ========= */
-const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','settings','skin','weak','record','title'];
-const tabOf=v=>v==='learn'||v==='write'||v==='cards'||v==='mock'||v==='weak'||v==='record'||v==='title'?'home':v==='skin'?'shop':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','me','settings','skin','weak','record','title'];
+const ME_SUB=['settings','skin','weak','record','title'];
+const tabOf=v=>ME_SUB.includes(v)?'me':v==='learn'||v==='write'||v==='cards'||v==='mock'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
 const WORLD_KEYS=['k4','k3','p2','k2','p1','k1'];
 function bgmWorld(){const v=location.hash.slice(1);let w=null;
   if(sess&&sess.stage)w=sess.stage.area;else if(v==='map'&&mapSel)w=mapSel;else if(v==='friends'&&FR.play)w=FR.play.room.k;
@@ -1198,7 +1199,7 @@ function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
-  if(v==='home')renderHome();if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
+  if(v==='home')renderHome();if(v==='me')renderMe();{const bk=$('#backme');if(bk)bk.hidden=!ME_SUB.includes(v)}if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
   if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();if(v==='skin')renderSkin();if(v==='weak')renderWeak();if(v==='record')renderRecord();if(v==='title')renderTitles();
   syncBest();checkEvo();bgmSync();checkTitles();
   window.scrollTo(0,0)}
@@ -1278,3 +1279,29 @@ sndIcon();bgmSync();
     const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e);if(k<1)requestAnimationFrame(f);else el.textContent=to};requestAnimationFrame(f)};
   new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.matches&&n.matches('.bigscore b,.cu'))run(n);n.querySelectorAll&&n.querySelectorAll('.bigscore b,.cu').forEach(run)}}).observe(document.body,{childList:true,subtree:true});
 })();
+
+/* ========= マイページ ========= */
+let calY=0,calM=0,calSel='';
+function renderMe(){
+  const el=$('#v-me'),p=S.pf;if(!p){el.innerHTML='';return}
+  if(!calY){const n=new Date();calY=n.getFullYear();calM=n.getMonth()}if(!calSel)calSel=today();
+  const L=questLv(),tc=Object.values(S.cnt).reduce((a,b)=>a+b,0),days=Object.keys(S.cnt).filter(d=>S.cnt[d]>0||S.mins[d]>0).length,ti=myTitle();
+  const pad=n=>String(n).padStart(2,'0'),dim=new Date(calY,calM+1,0).getDate(),dow=new Date(calY,calM,1).getDay(),t=today();
+  const lv=n=>n<=0?0:n<10?1:n<30?2:n<60?3:4;
+  let cells='<i></i>'.repeat(dow),mDays=0,mQ=0;
+  for(let d=1;d<=dim;d++){const ds=`${calY}-${pad(calM+1)}-${pad(d)}`,n=S.cnt[ds]||0,mn=S.mins[ds]||0,on=n>0||mn>0;if(on){mDays++;mQ+=n}
+    cells+=`<button class="cd c${on?Math.max(1,lv(n)):0}${ds===t?' today':''}${ds===calSel?' sel':''}" data-cd="${ds}"><span>${d}</span></button>`}
+  const sd=calSel,sn=S.cnt[sd]||0,so=S.ok[sd]||0,sm=S.mins[sd]||0,[sy,smo,sdd]=sd.split('-').map(Number);
+  const det=sn||sm?`${smo}/${sdd}　解いた ${sn}問${sn?`（正解 ${Math.round(so/sn*100)}%）`:''}${sm?`　勉強 ${sm}分`:''}`:`${smo}/${sdd}　記録なし`;
+  const row=(h,ic,t2,sub)=>`<a href="#${h}" class="merow"><span class="ic">${svg(ic)}</span><b>${t2}</b><small>${sub||''}</small><i>›</i></a>`;
+  el.innerHTML=`<div class="card mepro"><img src="${heroImg(p.hero,p.skin||0,heroStage())}" alt="" style="height:${heroH(86,p)}px"><div class="mepi"><b>${esc(p.nick||'ぼうけんしゃ')}</b><span class="sm mut">Lv.${L.lv}${ti?'　🏅'+esc(ti):''}</span>
+    <div class="mest"><span><b>${streak()}</b>連続日</span><span><b>${tc}</b>解いた問題</span><span><b>${days}</b>学習した日</span></div></div></div>
+  <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
+    <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
+    <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>`;
+}
+$('#v-me').addEventListener('click',e=>{
+  const c=e.target.closest('[data-cd]');if(c){calSel=c.dataset.cd;renderMe();return}
+  const m=e.target.closest('[data-cm]');if(m){calM+=+m.dataset.cm;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}renderMe()}
+});
