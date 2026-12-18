@@ -86,11 +86,11 @@ nav.tabs a[aria-current]{color:var(--acc)}
   <div class="qonly qstat" id="qstat"></div>
   <div class="qonly qparty" id="qparty"></div>
   <button class="qonly btn qcont" id="qcont"></button>
-  <div class="qonly qsub"><button id="qgo">⚔ おまかせ出題（20問）</button><button id="qfr">👥 フレンド・共闘</button></div>
+  <div class="qonly qsub"><button id="qgo">⚔ おまかせ20問</button><button id="qfr">📝 模擬試験</button></div>
   <div class="qonly card" id="qquests"></div>
   <div class="qonly card qtower" id="qtower"></div>
   <div class="qonly qm" id="quick"></div>
-  <div class="card" id="timecard">
+  <div class="card" id="timecard" hidden>
     <div class="row" style="justify-content:space-between"><h3>修行タイマー</h3><span class="mut sm" id="hrs" hidden></span></div>
     <div class="bar" hidden><i id="hbar" style="width:0"></i></div>
     <div class="row" style="margin-top:8px">
@@ -114,10 +114,9 @@ nav.tabs a[aria-current]{color:var(--acc)}
 <section class="view" id="v-quiz">
   <div id="qmenu">
     <h2>一問一答（4択）</h2>
-    <p class="mut sm" style="margin-top:-6px">正解すると出題間隔が 1→3→7→14→30→60日 と伸びる。間違えると翌日にまた出る。</p>
     <div class="chips" id="qchips"></div>
-    <div id="qunits"></div>
     <div id="qmodes"></div>
+    <div id="qunits"></div>
   </div>
   <div id="qplay" hidden></div>
 </section>

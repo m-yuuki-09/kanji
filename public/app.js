@@ -99,11 +99,9 @@ function renderHome(){
     <div class="bar" style="margin-bottom:12px"><i style="width:${Math.min(100,done/goal*100)}%"></i></div>
     <button class="btn" id="goauto" style="width:100%;min-height:52px;font-size:17px">おまかせ出題で始める</button>`;
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
-  const G=[['冒険',[['map','ワールドマップ','敵を倒して進む',0],['quiz','一問一答','4択の問題',dq],['write','書き取り','書いて覚える',0],['cards','暗記カード','四字熟語・熟字訓',dc],['mock','模擬試験','級ごとに20・40問',0]]],
-    ['育てる',[['pet','相棒',`ごはん ${(S.pf&&S.pf.food)||0}個`,sat0()],['skin','着せかえ','主人公の服を変える',0],['shop','ショップ',`🪙${coinsLeft()}`,0]]],
-    ['ふり返る',[['weak','弱点分析','苦手がわかる',0],['record','学習記録','カレンダー・合計',0],['title','称号','集めて飾ろう',0]]],
-    ['まなぶ',[['learn','入門講義',`全${L.length}講`,0],['tutor','AI家庭教師','質問できる',0]]]];
-  $('#quick').innerHTML=G.map(([t,it])=>`<h3 class="qmh">${t}</h3><div class="quick">${it.map(([k,t2,sub,d])=>`<a href="#${k}"><span class="ic">${svg(k)}</span><span class="tx"><b>${t2}</b><small>${sub}</small></span>${d?`<span class="badge">${k==='quiz'||k==='cards'?'復習 '+d:'！'}</span>`:''}</a>`).join('')}</div>`).join('');
+  const G=[['べんきょう',[['quiz','一問一答',dq],['write','書き取り',0],['cards','暗記カード',dc],['learn','入門講義',0]]],
+    ['そのほか',[['skin','着せかえ',0],['weak','弱点分析',0],['record','学習記録',0],['title','称号',0],['timer','タイマー',0]]]];
+  $('#quick').innerHTML=G.map(([t,it])=>`<div class="qgh">${t}</div><div class="qg">${it.map(([k,t2,d])=>k==='timer'?`<button id="tmtile" class="qgi"><span class="ic">⏱</span><b>${t2}</b></button>`:`<a href="#${k}" class="qgi"><span class="ic">${svg(k)}</span><b>${t2}</b>${d?`<span class="badge">${d}</span>`:''}</a>`).join('')}</div>`).join('');
   renderQuest();
   const due=ALLITEMS().filter(x=>isDue(x[0])).length;
   $('#stats').innerHTML=`<div><b>${done}</b><span class="sm mut">今日解いた数</span></div><div><b>${due}</b><span class="sm mut">復習待ち</span></div><div><b>${streak()}</b><span class="sm mut">連続日数</span></div>`;
@@ -176,15 +174,11 @@ function renderPet(){
     <div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${mys?'相棒はまだ決まっていない':D.st[st]+'・'+D.n}　Lv.${L.lv}</span></div>
     <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div>
   <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
-  <div class="sm mut" style="text-align:center;margin:6px 0 0">今日あと ${left}回（1日${FEED_MAX}回まで）。あげると親密度が上がる</div>
-  <div class="sm mut" style="text-align:center;margin:2px 0 0">ごはんは、ログインボーナスの3日目と5日目にもらえる</div>
-  <a href="#shop" class="btn shopgo">🛍 ショップで主人公を着せかえる</a>
+  <div class="sm mut" style="text-align:center;margin:6px 0 0">今日あと ${left}回　／　ごはんはログインボーナスでもらえる</div>
   ${dxCard(p)}
   ${mys?'':`  <h3 style="margin:22px 0 4px">進化（親密度）</h3>
-  <p class="sm mut" style="margin:0 0 8px">ごはんをあげると親密度が上がり、進化する。いまの親密度は ${love}。</p>
   <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div>`}
   <h3 style="margin:22px 0 4px">主人公の成長（レベル）</h3>
-  <p class="sm mut" style="margin:0 0 8px">学ぶほど経験値がたまり、レベルが上がると主人公が成長する。いまは Lv.${L.lv}。</p>
   <div class="evos h4">${[0,1,2,3].map(i=>{const hs=heroStage(),un=hs>=i,now=hs===i;return `<div class="ev${now?' now':''}${un?'':' lock'}"><span class="evimg"><img src="${heroImg(p.hero,0,i)}" alt="" style="height:${heroH(96,{hero:p.hero},i)}px"></span><b>${HN[i]}</b><small>Lv.${HLV[i]}〜</small><em>${now?'いまここ':un?'成長ずみ':'あと Lv.'+(HLV[i]-L.lv)}</em></div>`}).join('')}</div>
   <h3 style="margin:22px 0 6px">なまえ・見た目</h3>
   <div class="card"><label class="sm mut" for="pnick">相棒のニックネーム（12字まで）</label>
@@ -638,24 +632,21 @@ $('#v-title').addEventListener('click',e=>{const b=e.target.closest('[data-ti]')
 const myTitle=()=>{const p=S.pf;if(!p||!p.ti||!(p.tl||[]).includes(p.ti))return'';const t=TITLES.find(x=>x.id===p.ti);return t?t.n:''};
 function nextStage(){const si=startIdx();for(const a of AREAS.slice(si).concat(AREAS.slice(0,si))){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
 function renderQuest(){
-  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}（${SUB[n.a.k]}・正解${n.st.need}問）</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
+  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
   const days=daysLeft(),st=streak(),L=questLv();
-  $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv} ${days===null?'':' ・ 受検日まであと'+days+'日'}</span>`;
+  $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv}${days===null?'':' ・ あと'+days+'日'}</span>`;
   const F=floorInfo();let cur=F.findIndex(f=>f.p<.6);const boss=cur<0;if(boss)cur=F.length;
   const f=F[Math.min(cur,F.length-1)];
-  $('#qtower').innerHTML=`<div class="sm qlab">🏰 合格の塔 ${boss?'最上階':(cur+1)+'F'}：${boss?'塔の守護者':SUB[f.k]}</div>
-    <div class="qmis">${boss?'模擬試験で合格の目安をとって 塔の守護者を倒せ！':`${SUB[f.k]}の問題 ${f.tot}問の6割を攻略して 次の階へ進め！`}</div>
-    <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>
-    <div class="row sm mut" style="justify-content:space-between;margin-top:8px"><span>${boss?'すべての階を攻略済み':`${f.got} / ${f.tot}問（${Math.round(f.p*100)}%）`}</span><span>次の階まで 6割</span></div>`;
+  $('#qtower').innerHTML=`<div class="row" style="justify-content:space-between"><b>🏰 合格の塔　${boss?'最上階':(cur+1)+'F'}</b><span class="sm mut">${boss?'模擬試験で挑戦！':SUB[f.k]+'　'+f.got+' / '+f.tot+'問'}</span></div>
+    <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>`;
   const pf=S.pf||{hero:'m',pet:'k',best:0},pmys=isMys(S.pf),pst=pmys?0:petStage(pf.love||0);
-  $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
-    ${myTitle()?`<div class="plaque">🏅 ${esc(myTitle())}</div>`:''}<div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span>
-    <span>元気</span><div class="g"><i style="width:${Math.min(100,st/30*100)}%;background:#6cc070"></i></div><span>${st}日</span></div></a>`;
+  $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(120,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
+    <div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span></div></a>`;
   const done=S.cnt[today()]||0,goal=S.goal||30,due=ALLITEMS().filter(x=>isDue(x[0])).length,mins=S.mins[today()]||0;
   const QS=[[`一問一答を${goal}問解く（${Math.min(done,goal)}/${goal}）`,done>=goal,true],[`復習待ちの敵をすべて倒す（残り${due}）`,due===0],[`30分の修行を記録する（${mins}分）`,mins>=30]];
-  const tabs=`<div class="chips" style="margin:-4px 0 4px"><button data-qt="d" aria-pressed="${qtab==='d'}">デイリー</button><button data-qt="w" aria-pressed="${qtab==='w'}">ウィークリー${wkClaimable()?' ●':''}</button></div>`;
-  $('#qquests').innerHTML=qtab==='w'?`<div class="row" style="justify-content:space-between"><h3>📅 今週のミッション</h3><span class="sm mut">${wkLeft()}</span></div>${tabs}${wkHTML()}`
-   :`<div class="row" style="justify-content:space-between"><h3>📜 今日のクエスト</h3><div class="row" style="gap:6px"><button class="gbtn" data-g="-5" aria-label="目標を5問減らす">−</button><button class="gbtn" data-g="5" aria-label="目標を5問増やす">＋</button></div></div>${tabs}
+  const nOk=QS.filter(x=>x[1]).length;
+  $('#qquests').innerHTML=qtab==='w'?`<div class="row" style="justify-content:space-between"><b>📅 今週のミッション</b><button class="lnk" data-qt="d">今日のクエスト ›</button></div>${wkHTML()}`
+   :`<div class="row" style="justify-content:space-between"><b>📜 今日のクエスト　${nOk}/${QS.length}</b><button class="lnk" data-qt="w">今週のミッション${wkClaimable()?' ●':''} ›</button></div>
     ${QS.map(([t,ok])=>`<div class="qq${ok?' ok':''}"><span class="ck">${ok?'✔':''}</span><span>${t}</span></div>`).join('')}`;
 }
 $('#v-home').addEventListener('click',e=>{
@@ -711,8 +702,8 @@ function renderQMenu(){
   const units=qsub==='all'?[]:[...new Set(P.map(q=>q[2]))];
   $('#qunits').innerHTML=units.length?`<h3 style="margin:14px 0 2px">単元から選ぶ</h3>`+units.map(u=>{const it=P.filter(q=>q[2]===u),c=counts(it);
     return `<div class="unit"><div><div class="nm">${esc(u)} <span class="mut sm">${it.length}問</span></div>${stk(c)}</div><button data-u="${esc(u)}">解く</button></div>`}).join(''):'';
-  const M=[['auto','おまかせ出題',Math.min(20,P.length),'復習と新しい問題をバランスよく20問'],['due','今日の復習',due.length,'復習の日が来た問題'],['new','新しい問題',Math.min(10,fresh.length),'まだ解いていない問題を10問'],['weak','要復習・不安あり',weak.length,'間違えた問題と、定着しきっていない問題'],['rand','ランダム10問',Math.min(10,P.length),'範囲内から無作為に']];
-  $('#qmodes').innerHTML=`<h3 style="margin:18px 0 2px">モードで選ぶ</h3>`+M.map(m=>`<button class="card" style="display:block;width:100%;text-align:left" data-m="${m[0]}" ${m[2]?'':'disabled'}><div class="row" style="justify-content:space-between"><b style="font-size:17px">${m[1]}</b><b style="color:var(--acc);font-size:20px">${m[2]}問</b></div><div class="sm mut">${m[3]}</div></button>`).join('');
+  const M=[['auto','おまかせ',Math.min(20,P.length),''],['due','今日の復習',due.length,'復習の日が来た問題'],['new','新しい問題',Math.min(10,fresh.length),'まだ解いていない問題を10問'],['weak','苦手な問題',weak.length,'間違えた問題と、定着しきっていない問題'],['rand','ランダム',Math.min(10,P.length),'範囲内から無作為に']];
+  $('#qmodes').innerHTML=`<h3 style="margin:18px 0 8px">やり方をえらぶ</h3><div class="mgrid">`+M.map((m,i)=>`<button class="card mcard${i===0?' main':''}" data-m="${m[0]}" ${m[2]?'':'disabled'}><b class="mt">${m[1]}</b><b class="mn">${m[2]}<small>問</small></b></button>`).join('')+`</div>`;
 }
 $('#qchips').addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(b){qsub=b.dataset.s;renderQMenu()}});
 $('#qmenu').addEventListener('click',e=>{
@@ -763,7 +754,7 @@ function renderCMenu(){
   $('#ctypes').innerHTML=[['cloze','四字熟語'],['num','熟字訓']].map(([k,v])=>`<button data-t="${k}" aria-pressed="${ctype===k}">${v}</button>`).join('');
   $('#chelp').textContent=ctype==='cloze'?'四字熟語の空欄をタップして答えを確認。思い出せたかを自分で判定する。':'読みにくい熟字訓・当て字。間隔反復で出し直す。';
   const P=CI(),due=P.filter(x=>isDue(x[0])),fresh=P.filter(x=>!S.it[x[0]]),weak=P.filter(x=>['redo','unsure'].includes(status(x[0])));
-  const M=[['due','今日の復習',due.length],['new','新しいカード',Math.min(10,fresh.length)],['weak','要復習・不安あり',Math.min(20,weak.length)],['all','全部まとめて（20枚）',Math.min(20,P.length)]];
+  const M=[['due','今日の復習',due.length],['new','新しいカード',Math.min(10,fresh.length)],['weak','苦手な問題',Math.min(20,weak.length)],['all','全部まとめて（20枚）',Math.min(20,P.length)]];
   $('#cmodes').innerHTML=M.map(m=>`<button class="card" style="display:block;width:100%;text-align:left" data-c="${m[0]}" ${m[2]?'':'disabled'}><div class="row" style="justify-content:space-between"><b style="font-size:17px">${m[1]}</b><b style="color:var(--acc);font-size:20px">${m[2]}枚</b></div></button>`).join('');
   $('#clist').innerHTML=ctype==='cloze'
     ?CL.map(c=>`<div class="card soft"><div class="sm mut">${SUB[c[1]]}・${esc(c[2])}</div><div>${esc(c[3]).replace(/\{\{(.+?)\}\}/g,'<mark>$1</mark>')}</div><div class="sm mut" style="margin-top:4px">${esc(c[4])}</div></div>`).join('')
@@ -959,7 +950,7 @@ function roomQs(r){const R=rng(r.seed),a=Q.filter(q=>q[1]===r.k).sort((x,y)=>x[0
   for(let i=a.length-1;i>0;i--){const j=Math.floor(R()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,r.n)}
 const frBoss=k=>k==='k4'||k==='k3'?['golem','ルーンゴーレム']:['minotaur','ラビリンスミノタウロス'];
 const frOpen=r=>r.status==='open'&&r.m[r.me].n<r.n;
-function frBadge(){const b=$('#qfr');if(!b)return;const n=FR.d?FR.d.reqs.length+FR.d.rooms.filter(frOpen).length:0;b.innerHTML='👥 フレンド・共闘'+(n?` <span class="fbd">${n}</span>`:'')}
+function frBadge(){const n=FR.d?FR.d.reqs.length+FR.d.rooms.filter(frOpen).length:0;const t=document.querySelector('#tabs a[href="#friends"]');if(t)t.classList.toggle('dot',n>0)}
 async function frLoad(){try{FR.d=await frApi('me');FR.err=''}catch(e){FR.err=e.message}frBadge();if(location.hash==='#friends'&&!FR.play)renderFriends()}
 function frStop(){clearInterval(FR.t);FR.t=null}
 function frStart(){frStop();frLoad();FR.t=setInterval(()=>{if(location.hash==='#friends'&&!FR.play&&!document.hidden)frLoad()},8000)}
@@ -1261,7 +1252,8 @@ $('#synccard').addEventListener('click',async e=>{
 });
 if(S.pf){dxGet();if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
-$('#qfr').addEventListener('click',()=>{location.hash='#friends'});
+$('#qfr').addEventListener('click',()=>{location.hash='#mock'});
+$('#v-home').addEventListener('click',e=>{if(e.target.closest('#tmtile')){const t=$('#timecard');t.hidden=!t.hidden;if(!t.hidden)t.scrollIntoView({behavior:'smooth',block:'center'})}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{
   try{
