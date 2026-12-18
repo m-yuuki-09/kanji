@@ -741,7 +741,7 @@ $('#qplay').addEventListener('click',async e=>{
   const a=e.target.closest('[data-a]'),q=sess&&sess.list[sess.i];
   if(a&&sess.ans===null){const ok=+a.dataset.a===q[4],sec=(Date.now()-(sess.t0||Date.now()))/1000;sess.ans=ok;ok?sess.ok++:sess.ng++;grade(q[0],ok,sec);SND.se(ok?'ok':'ng');{const bt=document.querySelector('.qbattle');if(bt)bt.outerHTML=battleHTML()}
     if(ok){const dead=sess.ok>=hpMax(sess);setTimeout(()=>SND.se(dead?((sess.stage&&sess.stage.boss)?'bossdown':'down'):'hit'),dead?220:130)}
-    document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4])b.style.borderColor='var(--ok)';else if(b===a)b.style.borderColor='var(--ng)'});
+    document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4]){b.style.borderColor='var(--ok)';b.classList.add('okp')}else if(b===a){b.style.borderColor='var(--ng)';b.classList.add('ngp')}});
     $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
     <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
     $('#qnext').focus();return}
@@ -1037,7 +1037,7 @@ $('#v-friends').addEventListener('click',async e=>{
   if(g('#frback')){FR.play=null;await frLoad();renderFriends();bgmSync();return}
   if(b=g('[data-fa]')){const P=FR.play,r=P.room,i=r.m[r.me].n,q=P.qs[i];if(!q||P.ans!==null)return;
     const ok=+b.dataset.fa===q[4];P.ans=ok;grade(q[0],ok,(Date.now()-P.t0)/1000);SND.se(ok?'ok':'ng');
-    document.querySelectorAll('.chs button').forEach(x=>{x.disabled=true;if(+x.dataset.fa===q[4])x.style.borderColor='var(--ok)';else if(x===b)x.style.borderColor='var(--ng)'});
+    document.querySelectorAll('.chs button').forEach(x=>{x.disabled=true;if(+x.dataset.fa===q[4]){x.style.borderColor='var(--ok)';x.classList.add('okp')}else if(x===b){x.style.borderColor='var(--ng)';x.classList.add('ngp')}});
     let note='';try{const v=await frApi('ans',{room:r.id,i,ok:ok?1:0});P.room=Object.assign(v.room,{});}catch(err){note=`<div class="sm" style="color:var(--ng)">${esc(err.message)}（結果が相手に届かなかった）</div>`}
     $('#fres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解！ ボスに1ダメージ':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span>${note}</div>
     <div class="row" style="margin-top:14px"><button class="btn" id="frnext">次へ</button></div>`;$('#frnext').focus();return}
@@ -1281,3 +1281,11 @@ function sndIcon(){const b=$('#sndbtn');if(b)b.textContent=SND.cfg.bgm||SND.cfg.
 $('#sndbtn').addEventListener('click',()=>{const on=SND.cfg.bgm||SND.cfg.se;SND.set('bgm',on?0:1);SND.set('se',on?0:1);if(!on){bgmSync();SND.se('ok')}sndIcon();if(location.hash==='#settings')renderSettings()});
 document.addEventListener('click',e=>{const b=e.target.closest('button,a');if(!b||b.id==='sndbtn'||b.matches('.opt,[data-a],[data-fa]'))return;SND.se('tap')},true);
 sndIcon();bgmSync();
+
+/* ===== 数字のカウントアップ（点数・結果の数字が0から増える） ===== */
+(function(){
+  const run=el=>{if(el.dataset.cu)return;const txt=el.textContent.trim();if(!/^\d+$/.test(txt))return;const to=+txt;el.dataset.cu=1;if(to<2||matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+    const t0=performance.now(),d=Math.min(900,300+to*4);el.style.fontVariantNumeric='tabular-nums';
+    const f=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);el.textContent=Math.round(to*e);if(k<1)requestAnimationFrame(f);else el.textContent=to};requestAnimationFrame(f)};
+  new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1)continue;if(n.matches&&n.matches('.bigscore b,.cu'))run(n);n.querySelectorAll&&n.querySelectorAll('.bigscore b,.cu').forEach(run)}}).observe(document.body,{childList:true,subtree:true});
+})();

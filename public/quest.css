@@ -399,3 +399,31 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 .cert-t{font-size:24px;font-weight:700;letter-spacing:.4em;color:#e8c36a;margin-bottom:6px}
 .cert-k{font-size:16px;margin-bottom:6px}.cert-s{font-size:15px}.cert-s b{font-size:34px;color:#e8c36a}
 .cert-d{font-size:12px;opacity:.7;margin-top:8px}
+
+/* ===== 動き（画面の切り替え・ボタン・正誤・バー・マップ） ===== */
+button{transition:transform .12s ease,filter .12s ease}
+button:active:not(:disabled){transform:scale(.96)}
+.opt:active:not(:disabled){transform:scale(.985)}
+@media (prefers-reduced-motion:no-preference){
+  .view.on{animation:vin .34s ease-out}
+  .view.on>*:nth-child(-n+9){animation:cin .5s ease-out both}
+  .view.on>*:nth-child(2){animation-delay:.04s}.view.on>*:nth-child(3){animation-delay:.08s}.view.on>*:nth-child(4){animation-delay:.12s}.view.on>*:nth-child(5){animation-delay:.16s}.view.on>*:nth-child(6){animation-delay:.2s}.view.on>*:nth-child(7){animation-delay:.24s}.view.on>*:nth-child(8){animation-delay:.28s}.view.on>*:nth-child(9){animation-delay:.32s}
+  .bar>i{transform-origin:left center;animation:barin .8s cubic-bezier(.2,.8,.2,1)}
+  .opt.okp{animation:optok .6s ease-out}
+  .opt.ngp{animation:optng .45s ease-in-out}
+  .verdict{animation:vdin .35s cubic-bezier(.2,1.5,.4,1)}
+  .expl{animation:cin .35s ease-out}
+  .wn:not(.locked):not(.cur) i{animation:wnpulse 2.6s ease-in-out infinite}
+  #tabs a[aria-current] svg,#tabs a[aria-current] img{animation:tabpop .4s cubic-bezier(.2,1.6,.4,1)}
+  .qclear .stars span,.qclear .star{animation:starin .5s cubic-bezier(.2,1.6,.4,1) both}
+  .qclear .stars span:nth-child(2),.qclear .star:nth-child(2){animation-delay:.18s}.qclear .stars span:nth-child(3),.qclear .star:nth-child(3){animation-delay:.36s}
+}
+@keyframes vin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes cin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes barin{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes optok{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(90,200,110,.7)}35%{transform:scale(1.03)}100%{transform:scale(1);box-shadow:0 0 0 14px rgba(90,200,110,0)}}
+@keyframes optng{0%,100%{transform:translateX(0)}20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(3px)}}
+@keyframes vdin{from{opacity:0;transform:scale(.8)}to{opacity:1;transform:none}}
+@keyframes wnpulse{0%,100%{box-shadow:0 0 0 0 rgba(232,145,42,.0)}50%{box-shadow:0 0 0 6px rgba(232,145,42,.28)}}
+@keyframes tabpop{0%{transform:scale(.7)}60%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes starin{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
