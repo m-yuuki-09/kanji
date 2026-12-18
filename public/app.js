@@ -132,7 +132,7 @@ function renderHome(){
 $('#v-home').addEventListener('click',e=>{
   const g=e.target.closest('[data-g]');
   if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.g)));S.gt=Date.now();persist();renderHome();return}
-  if(e.target.closest('#goauto')){const l=buildAuto(Q,20);if(l.length){startQuiz(l,()=>buildAuto(Q,20));location.hash='#quiz'}}
+  if(e.target.closest('#goauto')){const ap=()=>Q.filter(q=>q[1]===curArea().k),l=buildAuto(ap(),20);if(l.length){startQuiz(l,()=>buildAuto(ap(),20));location.hash='#quiz'}}
 });
 let tStart=null,tTick=null;
 $('#timer').addEventListener('click',()=>{
@@ -477,13 +477,14 @@ const sid2=(k,n)=>k+'-'+(100+n);
 function stages(){
   if(STG)return STG;STG=[];
   for(const a of AREAS){if(a.k==='boss')continue;
-    const un=[];Q.forEach(q=>{if(q[1]===a.k&&!un.includes(q[2]))un.push(q[2])});
-    const items=un.flatMap(u=>Q.filter(q=>q[1]===a.k&&q[2]===u)),E=ESET[AREASET[a.k]];
-    const T=NW+NM+1,L=items.length;
+    const T=NW+NM+1,E=ESET[AREASET[a.k]];
+    // 問題が多いので、ワールドごとに決まった並べ替えをして、ステージごとに重ならないように配る（分野も混ざる）
+    const pool=Q.filter(q=>q[1]===a.k).sort((x,y)=>x[0]<y[0]?-1:1),RR=rng(a.k.split('').reduce((h,c)=>h*31+c.charCodeAt(0),7)),L=pool.length;
+    for(let i=L-1;i>0;i--){const j=Math.floor(RR()*(i+1));[pool[i],pool[j]]=[pool[j],pool[i]]}
+    let off=0;
     for(let n=1;n<=T;n++){
-      const t=n<=NW?0:n<=NW+NM?1:2,need=[QW,QMD,QB][t],c=Math.min(L,need+[2,3,4][t]);let ids=[];
-      if(t<2){const st=Math.round((n-1)*L/T);for(let j=0;j<c;j++)ids.push(items[(st+j)%L])} // 隣り合う単元をひとまとめにして、ステージごとにずらす
-      else{for(let j=0;j<c;j++)ids.push(items[Math.floor(j*L/c)])} // ボスは全体からまんべんなく
+      const t=n<=NW?0:n<=NW+NM?1:2,need=[QW,QMD,QB][t],c=Math.min(L,need+[2,3,4][t]);const ids=[];
+      for(let j=0;j<c;j++)ids.push(pool[(off+j)%L]);off+=c;
       const boss=t===2;
       STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,need:Math.min(need,ids.length),h:boss?5:t?4:3,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
     }
@@ -581,7 +582,8 @@ function stageEnd(){
 const FLOORS=['k4','k3','p2','k2','p1','k1'];
 function questLv(){let exp=Object.values(S.ok).reduce((a,b)=>a+b,0)*10+Object.values(S.mins).reduce((a,b)=>a+b,0);
   let lv=1,need=100;while(exp>=need){exp-=need;lv++;need=100+lv*40}return{lv,exp,need}}
-function floorInfo(){return FLOORS.map(k=>{const it=Q.filter(q=>q[1]===k),c=counts(it),got=c.ok+c.perfect;return{k,tot:it.length,got,p:it.length?got/it.length:0}})}
+const isGen=q=>/g\d{4}$/.test(q[0]);
+function floorInfo(){return FLOORS.map(k=>{const it=Q.filter(q=>q[1]===k&&!isGen(q)),c=counts(it),got=c.ok+c.perfect;return{k,tot:it.length,got,p:it.length?got/it.length:0}})}
 const sat0=()=>S.pf&&satNow()===0?1:0;
 /* ========= ウィークリーミッション・称号 ========= */
 let qtab='d';
@@ -660,7 +662,7 @@ $('#v-home').addEventListener('click',e=>{
   const qt=e.target.closest('[data-qt]');if(qt){qtab=qt.dataset.qt;renderQuest();return}
   const wc=e.target.closest('[data-wc]');if(wc){wkClaim(wc.dataset.wc);return}
   if(e.target.closest('#qcont')){const n=nextStage();if(n)startStage(n.st);else location.hash='#mock';return}
-  if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q,20));return}
+  if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q.filter(q=>q[1]===curArea().k),20));return}
   const b=e.target.closest('[data-fl]');if(!b)return;
   if(b.dataset.fl==='boss'){location.hash='#mock';return}
   const k=b.dataset.fl;goQuiz(()=>pickBy(Q.filter(q=>q[1]===k),20));
@@ -824,7 +826,7 @@ $('#wplay').addEventListener('click',async e=>{
 const MKEY='gyosei-mock-cur';
 const QM=Object.fromEntries(Q.map(q=>[q[0],q]));
 const MORDER=['k4','k3','p2','k2','p1','k1'];
-const MP=[{k:'mini',n:'ミニ模試',q:20,m:30,d:'まずはここから。20問・30分'},{k:'full',n:'フル模試',q:40,m:60,d:'その級の問題をすべて解く。40問・60分'}];
+const MP=[{k:'real',n:'本番模試',q:50,m:60,d:'本番と同じ60分・200点満点。分野の配分と順番も、本番に近づけた',real:1},{k:'mini',n:'ミニ模試',q:20,m:30,d:'まずはここから。20問・30分'},{k:'full',n:'フル模試',q:40,m:60,d:'その級の問題をすべて解く。40問・60分'}];
 let cur=null,mtick=null;
 try{cur=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
 if(cur&&!cur.v)cur=null;
@@ -832,13 +834,20 @@ const mSave=()=>{try{cur?localStorage.setItem(MKEY,JSON.stringify(cur)):localSto
 const fmtT=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function markRedo(id){const it=Object.assign({b:0,r:0,w:0},S.it[id]);it.b=0;it.w++;it.d=addDays(today(),1);it.t=Date.now();S.it[id]=it}
 let mkyu='k4';
-function genMock(k,n){
-  return shuffle(Q.filter(q=>q[1]===k)).slice(0,n).map(q=>({s:k,u:q[2],id:q[0],c:q[4],o:q[7]}));
+const REAL_Q=[['読み',15],['部首',3],['熟語の構成',2],['四字熟語',6],['対義語・類義語',3],['同音・同訓異字',6],['送り仮名',3],['書き取り',12]]; // 本番風の配分と並び（読みから始まり、書き取りで終わる）
+function genMock(k,n,real){
+  const P=Q.filter(q=>q[1]===k),mk=q=>({s:k,u:q[2],id:q[0],c:q[4],o:q[7]});
+  if(!real)return shuffle(P).slice(0,n).map(mk);
+  const used=new Set(),part=[];
+  REAL_Q.forEach(([u,m])=>{const g=shuffle(P.filter(q=>q[2]===u)).slice(0,m);g.forEach(q=>used.add(q[0]));part.push([u,g])});
+  let lack=n-part.reduce((a,x)=>a+x[1].length,0);
+  if(lack>0){const more=shuffle(P.filter(q=>!used.has(q[0])&&(q[2]==='読み'||q[2]==='書き取り'))).slice(0,lack);more.forEach(q=>{const t=part.find(x=>x[0]===q[2]);t[1].push(q)})}
+  return part.flatMap(x=>x[1]).map(mk);
 }
 function startMock(cfg,k,n){
-  const qs=genMock(k,n);
+  const qs=genMock(k,n,cfg.real);
   if(!qs.length)return;
-  cur={v:2,cfg:{n:cfg.n,m:cfg.m,k},qs,a:qs.map(()=>-1),f:qs.map(()=>0),i:0,start:Date.now(),done:false,ask:false};
+  cur={v:2,cfg:{n:cfg.n,m:cfg.m,k,real:cfg.real?1:0},qs,a:qs.map(()=>-1),f:qs.map(()=>0),i:0,start:Date.now(),done:false,ask:false};
   mSave();runTick();renderMock();window.scrollTo(0,0);
 }
 function runTick(){clearInterval(mtick);mtick=setInterval(()=>{
@@ -872,8 +881,15 @@ function renderMmenu(){
   <div class="chips" id="mchips">${MORDER.map(k=>`<button data-mk="${k}" aria-pressed="${mkyu===k}">${SUB[k]}</button>`).join('')}</div>
   ${MP.map(p=>`<button class="card mpre" data-mp="${p.k}"><div class="row"><b>${SUB[mkyu]} ${p.n}</b><b style="color:var(--acc)">${p.q}問・${p.m}分</b></div><div class="sm mut" style="margin-top:4px">${p.d}（合格の目安 ${PTS[mkyu]}%）</div></button>`).join('')}
   <div class="card soft sm" style="margin-top:14px"><b>出題のしくみ</b><br>このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div>
-  ${hist.length?`<h2>これまでの成績</h2><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${x.ok} / ${x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div>`:''}`;
+  ${hist.length?`<h2>これまでの成績</h2><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${/本番/.test(x.n)?x.ok*4+'点 / 200点':x.ok+' / '+x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div>`:''}`;
 }
+function renderMpre(){
+  const pm=PTS[mkyu]||70;
+  $('#mmenu').innerHTML=`<div class="card exam"><div class="exam-h">${SUB[mkyu]}　本番模試</div>
+  <div class="exam-g"><div><small>試験時間</small><b>60分</b></div><div><small>問題数</small><b>50問</b></div><div><small>満点</small><b>200点</b></div><div><small>合格の目安</small><b>${Math.ceil(200*pm/100)}点</b></div></div>
+  <ol class="exam-n"><li>時間がたつと自動で提出される。途中でアプリを閉じても、時間は進む。</li><li>解いている間は、正解は表示されない。見直しマークで、あとから戻れる。</li><li>問題は、読み → 部首 → 熟語 → 四字熟語 → 同音・同訓異字 → 送り仮名 → 書き取りの順に並ぶ。</li><li>1問4点。間違えた問題は、明日の復習に回る。</li></ol>
+  <p class="sm mut" style="margin:6px 0 0">本番の検定は記述式で、配点も異なる。これは4択の練習用。</p>
+  <div class="row" style="margin-top:14px"><button class="btn" id="mpgo" style="flex:1;min-height:52px">試験をはじめる</button><button id="mpback">もどる</button></div></div>`;window.scrollTo(0,0)}
 function renderMplay(){
   const q=cur.qs[cur.i],n=cur.qs.length,a=cur.a[cur.i],left=cur.cfg.m*60000-(Date.now()-cur.start);
   const un=cur.a.filter(x=>x<0).length,x=QM[q.id];
@@ -889,8 +905,8 @@ function renderMres(){
   const r=cur.res,pct=Math.round(r.ok/r.tot*100),pm=r.pm||70,need=Math.ceil(r.tot*pm/100),pass=r.ok>=need;
   const ord=Object.keys(r.by);
   $('#mplay').innerHTML=`<div class="qonly qclear ${pass?'win':'lose'}"><div class="big">${pass?'VICTORY':'DEFEAT'}</div><div class="sm">${pass?'塔の守護者を撃破した！':'塔の守護者に はね返された…'}</div><img src="/quest/dragon.webp" alt="" class="${pass?'down':''}"></div><h2 style="margin-top:18px">${esc(cur.cfg.n)}の結果（${SUB[cur.cfg.k]}）</h2>
-  <div class="card"><div class="bigscore"><b>${r.ok}</b><span>/ ${r.tot}問</span><em>${pct}%</em></div>
-  <p style="margin:8px 0 0"><b style="color:var(${pass?'--ok':'--ng'})">${pass?`合格の目安（約${pm}%）に届いた。`:`合格の目安（約${pm}%）まであと${need-r.ok}問。`}</b>　本番の検定は記述式で、配点も違う。これは4択の練習用の目安。</p>
+  ${cur.cfg.real&&pass?`<div class="cert"><div class="cert-t">合 格 証</div><div class="cert-k">${SUB[cur.cfg.k]}　本番模試</div><div class="cert-s"><b>${r.ok*4}</b>点 / 200点</div><div class="cert-d">${new Date(cur.end).getFullYear()}年${new Date(cur.end).getMonth()+1}月${new Date(cur.end).getDate()}日　漢字クエスト</div></div>`:''}<div class="card"><div class="bigscore">${cur.cfg.real?`<b>${r.ok*4}</b><span>/ 200点</span><em>${r.ok}/${r.tot}問</em>`:`<b>${r.ok}</b><span>/ ${r.tot}問</span><em>${pct}%</em>`}</div>
+  <p style="margin:8px 0 0"><b style="color:var(${pass?'--ok':'--ng'})">${pass?`合格の目安（約${pm}%）に届いた。`:`合格の目安（約${pm}%）まであと${need-r.ok}問${cur.cfg.real?'（'+(need-r.ok)*4+'点）':''}。`}</b>　本番の検定は記述式で、配点も違う。これは4択の練習用の目安。</p>
   <div class="sm mut" style="margin-top:6px">かかった時間 ${r.used}分 / 制限 ${cur.cfg.m}分</div></div>
   <h3 style="margin:18px 0 4px">分野別</h3>
   <div class="card">${ord.map(k=>{const[o,t]=r.by[k],p=Math.round(o/t*100);return `<div class="srow"><div class="row"><b>${esc(k)}</b><span class="sm mut">${o} / ${t}　${p}%</span></div><div class="bar"><i style="width:${p}%;background:${p>=pm?'var(--ok)':'var(--ng)'}"></i></div></div>`}).join('')}</div>
@@ -908,7 +924,9 @@ $('#v-mock').addEventListener('click',e=>{
   const g=id=>e.target.closest(id);
   let b;
   if(b=g('[data-mk]')){mkyu=b.dataset.mk;renderMmenu();return}
-  if(b=g('[data-mp]')){const p=MP.find(x=>x.k===b.dataset.mp);startMock({n:SUB[mkyu]+' '+p.n,m:p.m},mkyu,p.q);return}
+  if(b=g('[data-mp]')){const p=MP.find(x=>x.k===b.dataset.mp);if(p.real){renderMpre();return}startMock({n:SUB[mkyu]+' '+p.n,m:p.m},mkyu,p.q);return}
+  if(g('#mpgo')){const p=MP[0];startMock({n:SUB[mkyu]+' '+p.n,m:p.m,real:1},mkyu,p.q);return}
+  if(g('#mpback')){renderMmenu();return}
   if(!cur)return;
   if(cur.done){
     if(g('#mdone')){cur=null;mSave();renderMock();return}
@@ -1027,7 +1045,7 @@ $('#v-friends').addEventListener('click',async e=>{
 });
 
 /* ========= 利用規約・各種案内 ========= */
-const APP_VER='2026.12.17',OPERATOR='',CONTACT='';
+const APP_VER='2026.12.18',OPERATOR='',CONTACT='';
 const DOCS=[
 ['利用規約',`<p class="sm mut">施行日：2026年12月17日</p>
 <h4>第1条（適用）</h4><p>この規約は、「漢字クエスト」（以下「本アプリ」）の利用条件を定めるものです。本アプリを使うときは、この規約に同意したものとみなします。</p>
@@ -1061,7 +1079,7 @@ function renderSettings(){
   const ex=$('#examd');if(ex&&ex.value!==(S.exam||''))ex.value=S.exam||'';
   $('#setmore').innerHTML=`<h3 class="qmh">実力チェック</h3><div class="card"><div class="sm mut" style="margin-bottom:8px">${S.pf&&S.pf.pl?'いまのスタート：'+AREAS[startIdx()].nm+'（'+SUB[AREAS[startIdx()].k]+'）':'まだ受けていない'}。やり直すと、いちど開いた世界は閉じないまま、スタート地点が上がることがある。</div><button id="splc">実力チェックをやり直す</button></div><h3 class="qmh">サウンド</h3><div class="card"><div class="row" style="justify-content:space-between"><b>BGM</b><button id="sbgm" aria-pressed="${SND.cfg.bgm?1:0}">${SND.cfg.bgm?'ON':'OFF'}</button></div><div class="row" style="justify-content:space-between;margin-top:10px"><b>効果音</b><button id="sse" aria-pressed="${SND.cfg.se?1:0}">${SND.cfg.se?'ON':'OFF'}</button></div><div style="margin-top:12px"><label class="sm">音量<input type="range" id="svol" min="0" max="100" value="${Math.round(SND.cfg.vol*100)}" style="width:100%"></label></div><div class="sm mut" style="margin-top:6px">音は端末の中でつくっていて、通信はしない。画面を一度さわってから鳴る。</div></div><h3 class="qmh">データ</h3><div class="card"><div class="sm">この端末と、クラウド同期（有効なとき）に学習記録を保存している。くわしくは下の「プライバシー」を見てね。</div><div class="row" style="margin-top:10px"><button id="wipe" style="color:var(--ng);border-color:var(--ng)">データを削除する</button></div><div class="sm mut" id="wipemsg" style="margin-top:6px"></div></div>
   <h3 class="qmh">利用規約・ご案内</h3>${DOCS.map((d,i)=>`<details class="card lesson docs"><summary>${esc(d[0])}</summary>${d[1]}</details>`).join('')}
-  <h3 class="qmh">アプリ情報</h3><div class="card"><div class="row" style="justify-content:space-between"><span>バージョン</span><b>${APP_VER}</b></div>${OPERATOR?`<div class="row" style="justify-content:space-between;margin-top:6px"><span>運営者</span><b>${esc(OPERATOR)}</b></div>`:''}<div class="sm mut" style="margin-top:8px">漢字クエストは、日本漢字能力検定協会とは関係のない非公式アプリです。「漢検」は同協会の登録商標です。</div><div class="row" style="margin-top:10px"><button id="setstory">ストーリーをもう一度見る</button></div></div>`;
+  <h3 class="qmh">アプリ情報</h3><div class="card"><div class="row" style="justify-content:space-between"><span>バージョン</span><b>${APP_VER}</b></div>${OPERATOR?`<div class="row" style="justify-content:space-between;margin-top:6px"><span>運営者</span><b>${esc(OPERATOR)}</b></div>`:''}<div class="sm mut" style="margin-top:8px">漢字クエストは、日本漢字能力検定協会とは関係のない非公式アプリです。「漢検」は同協会の登録商標です。<br>追加の問題は、JMdict・KANJIDIC2（© EDRDG、CC BY-SA 4.0）のデータから自動で作ったものです。級の目安は漢字の使いやすさ順の編集者判断で、公式の級別漢字表とは一致しません。間違いに気づいたら教えてください。</div><div class="row" style="margin-top:10px"><button id="setstory">ストーリーをもう一度見る</button></div></div>`;
 }
 $('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[data-sg]');if(g){S.goal=Math.max(5,Math.min(200,(S.goal||30)+(+g.dataset.sg)));S.gt=Date.now();persist();renderSettings();return}
   if(e.target.closest('#splc')){showPlc(true);return}

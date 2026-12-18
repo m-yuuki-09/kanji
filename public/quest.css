@@ -387,3 +387,15 @@ img.mys{filter:brightness(0) opacity(.8)!important}
 #lockmsg b{display:block;font-size:19px;color:#f6c46a;margin:4px 0 8px}
 #lockmsg p{margin:0 0 10px;line-height:1.7;text-wrap:balance}
 @media (prefers-reduced-motion:reduce){:root[data-skin=quest] .wmist.reveal,#lockmsg.in .lm-in{animation:none!important}:root[data-skin=quest] .wmist.reveal{opacity:0}}
+
+/* 本番模試 */
+:root[data-skin=quest] .exam{border:2px solid var(--acc,#e8912a);padding:18px}
+:root[data-skin=quest] .exam-h{font-size:20px;font-weight:700;text-align:center;letter-spacing:.12em;margin-bottom:12px}
+.exam-g{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:12px}
+.exam-g div{background:rgba(255,255,255,.05);border-radius:8px;padding:8px 2px;text-align:center}
+.exam-g small{display:block;font-size:11px;opacity:.7}.exam-g b{font-size:16px}
+.exam-n{margin:0;padding-left:1.3em;line-height:1.75;font-size:14px}
+.cert{margin:14px 0;padding:18px 12px;text-align:center;border:3px double #e8c36a;border-radius:6px;background:linear-gradient(180deg,rgba(232,195,106,.18),rgba(232,195,106,.05));animation:lmpop .5s}
+.cert-t{font-size:24px;font-weight:700;letter-spacing:.4em;color:#e8c36a;margin-bottom:6px}
+.cert-k{font-size:16px;margin-bottom:6px}.cert-s{font-size:15px}.cert-s b{font-size:34px;color:#e8c36a}
+.cert-d{font-size:12px;opacity:.7;margin-top:8px}
