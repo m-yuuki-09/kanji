@@ -826,7 +826,7 @@ function renderMplay(){
 function renderMres(){
   const r=cur.res,pct=Math.round(r.ok/r.tot*100),pm=r.pm||70,need=Math.ceil(r.tot*pm/100),pass=r.ok>=need;
   const ord=Object.keys(r.by);
-  $('#mplay').innerHTML=`<div class="qonly qclear ${pass?'win':'lose'}"><div class="big">${pass?'VICTORY':'DEFEAT'}</div><div class="sm">${pass?'塔の守護者を撃破した！':'塔の守護者に はね返された…'}</div><img src="/quest/dragon.webp" alt="" class="${pass?'down':''}"></div><h2 style="margin-top:18px">${esc(cur.cfg.n)}の結果（${SUB[cur.cfg.k]}）</h2>
+  $('#mplay').innerHTML=`<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn" id="mdone" style="min-height:40px;padding:6px 16px">メニューに戻る ✕</button></div><div class="qonly qclear ${pass?'win':'lose'}"><div class="big">${pass?'VICTORY':'DEFEAT'}</div><div class="sm">${pass?'塔の守護者を撃破した！':'塔の守護者に はね返された…'}</div><img src="/quest/dragon.webp" alt="" class="${pass?'down':''}"></div><h2 style="margin-top:18px">${esc(cur.cfg.n)}の結果（${SUB[cur.cfg.k]}）</h2>
   ${cur.cfg.real&&pass?`<div class="cert"><div class="cert-t">合 格 証</div><div class="cert-k">${SUB[cur.cfg.k]}　本番模試</div><div class="cert-s"><b>${r.ok*4}</b>点 / 200点</div><div class="cert-d">${new Date(cur.end).getFullYear()}年${new Date(cur.end).getMonth()+1}月${new Date(cur.end).getDate()}日　漢字クエスト</div></div>`:''}<div class="card"><div class="bigscore">${cur.cfg.real?`<b>${r.ok*4}</b><span>/ 200点</span><em>${r.ok}/${r.tot}問</em>`:`<b>${r.ok}</b><span>/ ${r.tot}問</span><em>${pct}%</em>`}</div>
   <p style="margin:8px 0 0"><b style="color:var(${pass?'--ok':'--ng'})">${pass?`合格の目安（約${pm}%）に届いた。`:`合格の目安（約${pm}%）まであと${need-r.ok}問${cur.cfg.real?'（'+(need-r.ok)*4+'点）':''}。`}</b>　本番の検定は記述式で、配点も違う。これは4択の練習用の目安。</p>
   <div class="sm mut" style="margin-top:6px">かかった時間 ${r.used}分 / 制限 ${cur.cfg.m}分</div></div>
@@ -840,7 +840,7 @@ function renderMres(){
     <p style="margin:8px 0 0;white-space:pre-line">${esc(x[3])}</p>
     <p style="margin:8px 0 0"><b>正解：${q.c+1}（${esc(q.o[q.c])}）</b>　<span class="${ok?'v-ok':'v-ng'}"><b>あなたの答え：${cur.a[j]<0?'未回答':(cur.a[j]+1)+'（'+esc(q.o[cur.a[j]])+'）'}</b></span></p>
     <p class="sm mut" style="margin:6px 0 0">${esc(x[5])}</p></details>`}).join('')}</div>
-  <div class="row" style="margin-top:18px"><button class="btn" id="mdone">メニューに戻る</button></div>`;
+`;
 }
 $('#v-mock').addEventListener('click',e=>{
   const g=id=>e.target.closest(id);
@@ -1245,7 +1245,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 59</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 60</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}

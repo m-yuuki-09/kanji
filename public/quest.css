@@ -553,3 +553,8 @@ nav.tabs a svg,nav.tabs a .tabface{width:25px!important;height:25px!important}
 #tabs a[href="#me"] span{font-size:10px;letter-spacing:-.3px}
 #tabs a.dot::after{right:calc(50% - 18px)}
 .edtiny{display:block;margin:22px auto 6px;background:none!important;border:0!important;box-shadow:none!important;color:#6f6256;font-size:11px;min-height:36px;padding:6px 12px;text-decoration:underline dotted}
+
+/* 模試：選んだ答えをはっきり */
+#mplay .opt.sel{border-color:#f2a33a!important;background:#3a2a14!important;box-shadow:0 0 0 2px #f2a33a,0 0 14px rgba(242,163,58,.4)!important}
+#mplay .opt.sel b{background:#f2a33a!important;color:#1b1206!important}
+#mplay .opt.sel span::after{content:'　✓ 選択中';color:#f2a33a;font-weight:700;font-size:12px}
