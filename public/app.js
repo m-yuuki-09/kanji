@@ -57,8 +57,8 @@ function setSync(t){$('#sync').textContent=t}
 const ST=[['perfect','完璧'],['ok','覚えた'],['unsure','不安あり'],['redo','要復習'],['new','未学習']];
 function status(id){const it=S.it[id];if(!it)return'new';if(it.b===0)return'redo';if(it.b>=5)return'perfect';if(it.b>=3)return'ok';return'unsure'}
 const isDue=id=>!!S.it[id]&&S.it[id].d<=today();
-/* ===== 相棒診断：はじめの10日間の勉強から、3つの力を測って相棒を決める ===== */
-const DX_DAYS=10,QSEC=25;
+/* ===== 相棒診断：はじめの100問から、3つの力を測って相棒を決める ===== */
+const DX_Q=100,QSEC=25;const dxN=d=>d.b[1]+d.u[1];
 let QID=null;
 const axisOf=id=>{QID=QID||Object.fromEntries(Q.map(q=>[q[0],q]));const q=QID[id];if(!q)return'b';const a=AXES.find(x=>x.units.includes(q[2]));return a?a.k:'b'};
 function dxGet(){const p=S.pf;if(!p)return null;if(!p.dx)p.dx={start:today(),days:[],b:[0,0],u:[0,0],f:[0,0],m:[0,0,0,0],done:0,shown:0,sc:[0,0,0]};return p.dx}
@@ -69,13 +69,13 @@ function dxRec(id,ok,sec){const d=dxGet();if(!d||d.done)return;
 function dxScores(d){const pc=x=>x[1]?x[0]/x[1]*100:0,onT=pc(d.f),mAcc=d.m[1]?d.m[0]/d.m[1]*100:0,mCom=d.m[1]?d.m[2]/d.m[1]*100:0;
   return[pc(d.b),pc(d.u),(onT+mAcc+mCom)/3].map(Math.round)}
 const isMys=p=>!(p&&p.dx&&p.dx.done);
-function dxDecide(){const p=S.pf,d=dxGet();if(!p||!d||d.done||d.days.length<DX_DAYS)return false;
+function dxDecide(){const p=S.pf,d=dxGet();if(!p||!d||d.done||dxN(d)<DX_Q)return false;
   const sc=dxScores(d);let bi=0;sc.forEach((v,i)=>{if(v>sc[bi])bi=i});
   d.sc=sc;d.done=1;d.shown=0;p.pet=AXES[bi].pet;p.seen=petStage(loveOf(p));p.t=Date.now();persist();return true}
-function dxCard(p){const d=dxGet();if(!d)return'';const sc=d.done?d.sc:dxScores(d),left=Math.max(0,DX_DAYS-d.days.length);
+function dxCard(p){const d=dxGet();if(!d)return'';const sc=d.done?d.sc:dxScores(d),left=Math.max(0,DX_Q-dxN(d));
   const bars=AXES.map((a,i)=>`<div class="srow"><div class="row"><b style="font-size:14px">${a.who}　${esc(a.n)}</b><span class="sm mut">${sc[i]}点</span></div><div class="bar"><i style="width:${sc[i]}%;background:${d.done&&PETS[p.pet]&&a.pet===p.pet?'var(--acc)':'#5b9cf0'}"></i></div><div class="sm mut">${esc(a.d)}</div></div>`).join('');
   return `<h3 style="margin:22px 0 4px">相棒しんだん</h3>
-  <p class="sm mut" style="margin:0 0 8px">${d.done?'はじめの10日間の勉強で、いちばん高かった力の相棒に決まった。':`勉強した日が10日たまると、3つの力のうち、いちばん高かった力の相棒に決まる。いま ${d.days.length}/${DX_DAYS}日（あと${left}日）。`}</p>
+  <p class="sm mut" style="margin:0 0 8px">${d.done?'はじめの100問で、いちばん高かった力の相棒に決まった。':`解いた問題が100問たまると、3つの力のうち、いちばん高かった力の相棒に決まる。いま ${dxN(d)}/${DX_Q}問（あと${left}問）。`}</p>
   <div class="card">${bars}${d.done?'':'<div class="sm mut" style="margin-top:8px">「慣れ」は、1問を25秒以内に答えることと、模擬試験を受けることで上がる。</div>'}</div>`}
 function grade(id,ok,sec){
   const it=Object.assign({b:0,r:0,w:0},S.it[id]);
@@ -155,14 +155,14 @@ const PETS={
  l:{n:'あおぎつね系',tag:'ひらめきの探検家',d:'ひらめきと分析が得意な、青いきつね',st:['あおぎつね','たんけんぎつね','しんぴぎつね']},
  u:{n:'あかぎつね系',tag:'かしこい読書家',d:'本と作戦が大好きな、赤いきつね',st:['あかぎつね','がくしゃぎつね','だいけんじゃぎつね']}
 };
-const EVO=[0,10,30],FEED_MAX=10,FOODLB={3:3,5:5}; /* 親密度の進化ライン／1日にあげられる回数／ログインボーナスのごはん（日目:個数） */
+const EVO=[0,10,20],FEED_MAX=10,FOODLB={3:3,5:5}; /* 親密度の進化ライン／1日にあげられる回数／ログインボーナスのごはん（日目:個数） */
 const HLV=[1,8,20,40],HK={m:[.838,.943,.997,1],f:[.788,.888,.967,1]},HN=['ちいさな冒険者','見習い冒険者','若き冒険者','一人前の冒険者'];
 const heroStage=()=>{const l=questLv().lv;return l>=HLV[3]?3:l>=HLV[2]?2:l>=HLV[1]?1:0};
 const SKH={"1":{"f":[0.863,0.959,0.997,1.0],"m":[0.843,0.948,0.993,1.0]},"2":{"m":[0.924,0.965,0.994,1.0],"f":[0.805,0.912,0.989,1.0]},"3":{"m":[0.901,0.975,1.0,1.0],"f":[0.936,0.967,0.996,1.0]},"4":{"f":[0.817,0.902,0.983,1.0],"m":[0.794,0.892,0.971,1.0]}};
 const heroImg=(h,sk,st)=>sk?`/quest/skin/${h==='f'?'f':'m'}${sk}_${(st==null?heroStage():st)+1}.webp`:`/quest/hero/${h==='f'?'f':'m'}${(st||0)+1}.webp`,heroOf=p=>heroImg(p&&p.hero,p&&p.skin,heroStage()),
 heroH=(base,p,st)=>Math.round(base*((p&&p.skin)?SKH[p.skin][p.hero==='f'?'f':'m'][st==null?heroStage():st]:HK[p&&p.hero==='f'?'f':'m'][st==null?heroStage():st])),petImg=(k,i)=>`/quest/${k}${i}.webp`;
-/* 親密度：ごはん1回で+1、問題を解くたびにも少しずつ増える（累計100問でMAX） */
-const loveOf=p=>{if(!p)return 0;const t=Object.values(S.cnt||{}).reduce((a,b)=>a+b,0);return Math.min(9999,(p.love||0)+Math.floor(t*EVO[2]/100))};
+/* 親密度：ごはん1回で+1、問題は100問ごとに+1（進化には1000問ぶんが目安） */
+const loveOf=p=>{if(!p)return 0;const t=Object.values(S.cnt||{}).reduce((a,b)=>a+b,0);return Math.min(9999,(p.love||0)+Math.floor(t/100))};
 const petStage=b=>b>=EVO[2]?2:b>=EVO[1]?1:0;
 // コインはステージ初クリア（+20）・ログインボーナス・共闘ごほうびで増える。以前の「正解1問=1コイン」分は、一度だけ所持コインに移す
 function coinMig(){const p=S.pf;if(!p||p.cv)return;p.bonus=(p.bonus||0)+Object.values(S.ok).reduce((a,b)=>a+b,0);p.cv=1;p.t=Date.now();saveLocal()}
@@ -182,8 +182,8 @@ function renderPet(){
     <div class="pside"><div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${mys?'相棒はまだ決まっていない':D.st[st]}　Lv.${L.lv}</span></div>
     <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div></div></div>
   <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
-  <div class="sm mut" style="text-align:center;margin:4px 0 0">今日あと ${left}回　／　ごはんは、ログインボーナスとステージクリアでもらえる（クリアは1日5個まで）<br>親密度は、ごはんと、問題を解くことで上がる（累計100問でMAX）</div>
-  <details class="fold"><summary>相棒しんだん（10日間）</summary>${dxCard(p)}</details>
+  <div class="sm mut" style="text-align:center;margin:4px 0 0">今日あと ${left}回　／　ごはんは、ログインボーナスとステージクリアでもらえる（クリアは1日5個まで）<br>親密度は、ごはんと、問題を解くことで上がる（1000問で1回進化）</div>
+  <details class="fold"><summary>相棒しんだん（100問）</summary>${dxCard(p)}</details>
   ${mys?'':`<details class="fold"><summary>進化のようす</summary>
   <div class="evos">${[0,1,2].map(i=>{const un=love>=EVO[i],now=i===st;return `<div class="ev${now?' now':''}${un?'':' lock'}"><img src="${petImg(p.pet,i)}" alt=""><b>${D.st[i]}</b><small>親密度 ${EVO[i]}</small><em>${now?'いまここ':un?'進化ずみ':'あと'+(EVO[i]-love)}</em></div>`}).join('')}</div></details>`}
   <details class="fold"><summary>主人公の成長</summary>
@@ -202,7 +202,7 @@ $('#v-pet').addEventListener('change',e=>{if(e.target.id==='pnick'&&S.pf){S.pf.n
 function checkEvo(){
   const p=S.pf;if(!p||!$('#evo').hidden||!$('#onb').hidden)return;dxDecide();const dx=dxGet(),st=petStage(loveOf(p));
   if(dx&&dx.done&&!dx.shown){const D=PETS[p.pet];
-    $('#evo').innerHTML=`<div class="evo-in"><div class="big">相棒が決まった！</div><div class="sm">10日間の勉強から、${esc(AXES.find(a=>a.pet===p.pet).n)}がいちばん高かったよ。<br>相棒は「${D.st[0]}」（${D.n}）！</div><img src="${petImg(p.pet,0)}" alt=""><div class="sm mut">${AXES.map((a,i)=>a.who+' '+dx.sc[i]+'点').join('　')}</div><button class="btn" id="dxok">よろしくね！</button></div>`;
+    $('#evo').innerHTML=`<div class="evo-in"><div class="big">相棒が決まった！</div><div class="sm">100問の勉強から、${esc(AXES.find(a=>a.pet===p.pet).n)}がいちばん高かったよ。<br>相棒は「${D.st[0]}」（${D.n}）！</div><img src="${petImg(p.pet,0)}" alt=""><div class="sm mut">${AXES.map((a,i)=>a.who+' '+dx.sc[i]+'点').join('　')}</div><label class="sm" for="dxnick" style="display:block;margin-top:10px">相棒に名前をつけよう（12字まで）</label><input id="dxnick" maxlength="12" value="${esc(p.nick||'')}" placeholder="${esc(D.st[0])}" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:6px 0 12px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#fff;color:#222;text-align:center"><button class="btn" id="dxok">よろしくね！</button></div>`;
     $('#evo').hidden=false;SND.se('evo');return}
   if(!isMys(p)&&st>(p.seen||0)){
     const D=PETS[p.pet];
@@ -215,7 +215,7 @@ function checkEvo(){
     $('#evo').hidden=false;SND.se('evo')}
 }
 $('#evo').addEventListener('click',e=>{
-  if(e.target.closest('#dxok')){S.pf.dx.shown=1;S.pf.t=Date.now();persist();$('#evo').hidden=true;route();return}
+  if(e.target.closest('#dxok')){const nk=($('#dxnick')||{value:''}).value.trim().slice(0,12);if(nk)S.pf.nick=nk;S.pf.dx.shown=1;S.pf.t=Date.now();persist();$('#evo').hidden=true;route();return}
   if(e.target.closest('#evook')){S.pf.seen=petStage(loveOf(S.pf));S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
   if(e.target.closest('#hgok')){S.pf.hseen=heroStage();S.pf.t=Date.now();persist();$('#evo').hidden=true;route()}
 });
@@ -233,7 +233,7 @@ function renderOnb(){
   }else{
     el.innerHTML=`<div class="onb-in"><div class="ostep"><i class="on"></i><i class="on"></i></div>
     <div class="speech"><img src="${heroImg(onbSel.hero)}" alt=""><div><b>相棒がやってくる</b><small>いっしょに冒険する仲間だよ</small></div></div>
-    <div class="card" style="text-align:center"><img src="${petImg('k',0)}" alt="" class="mys" style="height:110px"><p style="margin:8px 0 0"><b>どんな相棒になるかは、お楽しみ</b></p><p class="sm mut" style="margin:6px 0 0">はじめの10日間の勉強で、「読み書き・知識の基礎力」「文章内での運用力」「出題形式と時間配分への慣れ」のうち、いちばん高かった力で決まるよ。フクロウ・あおぎつね・あかぎつねの3種類。</p></div>
+    <div class="card" style="text-align:center"><img src="${petImg('k',0)}" alt="" class="mys" style="height:110px"><p style="margin:8px 0 0"><b>どんな相棒になるかは、お楽しみ</b></p><p class="sm mut" style="margin:6px 0 0">はじめの100問で、「読み書き・知識の基礎力」「文章内での運用力」「出題形式と時間配分への慣れ」のうち、いちばん高かった力で決まるよ。フクロウ・あおぎつね・あかぎつねの3種類。</p></div>
     <label class="sm mut" for="onick">相棒のニックネーム（任意・12字まで）</label>
     <input id="onick" maxlength="12" placeholder="？？？" style="width:100%;min-height:46px;font:inherit;font-size:16px;margin:4px 0 4px;border:1px solid var(--line);border-radius:6px;padding:8px 12px;background:#17130f;color:var(--ink)">
     <div class="sm mut" style="margin-bottom:12px">名前や見た目は、あとから変えられるよ</div>
@@ -544,7 +544,7 @@ const TITLES=(()=>{const T=[];
   ['s3','三日坊主を卒業','3日連続で学習する',()=>bs()>=3],['s7','一週間の継続者','7日連続で学習する',()=>bs()>=7],['s30','月の守り人','30日連続で学習する',()=>bs()>=30],
   ['c1','初めての勝利','ステージを1つクリアする',()=>Object.values(S.mp||{}).some(v=>v.c>0)]);
  AREAS.filter(a=>a.k!=='boss').forEach(a=>T.push(['a_'+a.k,a.nm+'の英雄',`${SUB[a.k]}のステージを全部クリアする`,()=>{const p=areaProg(a);return p.ss.length>0&&p.done===p.ss.length}]));
- T.push(['pet','相棒と歩む者','10日間の診断で相棒が決まる',()=>!isMys(S.pf)],['pet2','相棒を育てきった者','相棒を最終進化させる',()=>!isMys(S.pf)&&petStage((S.pf&&S.pf.love)||0)>=2],
+ T.push(['pet','相棒と歩む者','100問の診断で相棒が決まる',()=>!isMys(S.pf)],['pet2','相棒を育てきった者','相棒を最終進化させる',()=>!isMys(S.pf)&&petStage((S.pf&&S.pf.love)||0)>=2],
   ['lv20','熟練の冒険者','Lv.20に到達する',()=>questLv().lv>=20],['lv40','伝説の冒険者','Lv.40に到達する',()=>questLv().lv>=40],
   ['co','共闘の勇士','共闘ボスを倒してごほうびをもらう',()=>((S.pf&&S.pf.cw)||0)>=1],['wk','週間の覇者','ウィークリーミッションをぜんぶ達成する',()=>((S.pf&&S.pf.wa)||0)>=1],
   ['mock','模試の合格者','模擬試験で合格の目安をとる',()=>(S.mock||[]).some(x=>x.tot&&x.ok/x.tot*100>=70)]);
@@ -1247,7 +1247,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 62</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 63</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
