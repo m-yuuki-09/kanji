@@ -552,3 +552,4 @@ nav.tabs a{font-size:10px!important;gap:3px!important;letter-spacing:0;white-spa
 nav.tabs a svg,nav.tabs a .tabface{width:25px!important;height:25px!important}
 #tabs a[href="#me"] span{font-size:10px;letter-spacing:-.3px}
 #tabs a.dot::after{right:calc(50% - 18px)}
+.edtiny{display:block;margin:22px auto 6px;background:none!important;border:0!important;box-shadow:none!important;color:#6f6256;font-size:11px;min-height:36px;padding:6px 12px;text-decoration:underline dotted}
