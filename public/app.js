@@ -171,7 +171,7 @@ const coinsLeft=()=>{coinMig();return((S.pf&&S.pf.bonus)||0)-((S.pf&&S.pf.spent)
 function satNow(){const p=S.pf;if(!p)return 0;const d=Math.max(0,Math.round((new Date(today())-new Date(p.satDay||today()))/864e5));return Math.max(0,(p.sat==null?5:p.sat)-d)}
 function syncBest(){const p=S.pf;if(!p)return;const s=streak();if(s>(p.best||0)){p.best=s;p.t=Date.now();persist()}}
 const feedLeft=()=>{const p=S.pf,f=(p&&p.fd)||{};return Math.max(0,FEED_MAX-(f.d===today()?f.n||0:0))};
-function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);wk().fd++;p.t=Date.now();persist();SND.se('feed');return true}
+function feed(){const p=S.pf;if(!p||(p.food||0)<1||feedLeft()<1||satNow()>=10)return false;p.food--;p.fd={d:today(),n:FEED_MAX-feedLeft()+1};p.sat=Math.min(10,satNow()+3);p.satDay=today();p.love=Math.min(9999,(p.love||0)+1);wk().fd++;p.t=Date.now();persist();SND.se('feed');return true}
 function gauge(l,v,max,col,txt){return `<span>${l}</span><div class="g"><i style="width:${Math.min(100,v/max*100)}%;background:${col}"></i></div><span>${txt}</span>`}
 function renderPet(){
   const p=S.pf,el=$('#v-pet');if(!p){el.innerHTML='';return}
@@ -181,7 +181,7 @@ function renderPet(){
     <div class="prow"><div class="pimg"><img src="${petImg(mys?'k':p.pet,st)}" alt="${mys?'？':esc(D.st[st])}" id="pimg"${mys?' class="mys"':''}></div>
     <div class="pside"><div class="pnm"><b>${esc(nick)}</b><span class="sm mut">${mys?'相棒はまだ決まっていない':D.st[st]}　Lv.${L.lv}</span></div>
     <div class="gauges">${gauge('EXP',L.exp,L.need,'#5b9cf0',L.exp+'/'+L.need)}${gauge('親密度',Math.min(love,EVO[2]),EVO[2],'#f08aa8',love>=EVO[2]?'MAX':love+'/'+EVO[2])}${gauge('満腹',sat,10,'#f2a33a',sat+'/10')}</div></div></div></div>
-  <button class="btn feed" id="feed" ${food>0&&left>0?'':'disabled'}>🍖 ごはんをあげる（もっている ${food}個）</button>
+  <button class="btn feed" id="feed" ${food>0&&left>0&&sat<10?'':'disabled'}>${sat>=10?'🍚 おなかいっぱい！':'🍖 ごはんをあげる'}（もっている ${food}個）</button>
   <div class="sm mut" style="text-align:center;margin:4px 0 0">今日あと ${left}回　／　ごはんは、ログインボーナスとステージクリアでもらえる（クリアは1日5個まで）<br>親密度は、ごはんと、問題を解くことで上がる（1000問で1回進化）</div>
   <details class="fold"><summary>相棒しんだん（100問）</summary>${dxCard(p)}</details>
   ${mys?'':`<details class="fold"><summary>進化のようす</summary>
@@ -1250,7 +1250,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 66</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 67</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
