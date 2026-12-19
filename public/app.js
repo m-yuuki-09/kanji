@@ -394,13 +394,16 @@ function stages(){
       STG.push({id:sid2(a.k,n),area:a.k,n,boss,ids:ids.map(q=>q[0]),size:ids.length,need:Math.min(need,ids.length),h:boss?5:t?4:3,img:'en/'+E[t][0],name:E[t][1],rank:boss?'ボス':t?'強敵':'通常'});
     }
   }
+  /* 漢の頂：全ワールドのボスが順番に立ちはだかる。4級の中でも難しい問題だけが出る */
+  [['r1c3','業火の魔竜王',5,12],['r2c3','水晶城の白竜',5,13],['r4c3','黄金竜',4,14],['r5c3','結晶の魔導王',4,15],['r3c3','無字の王',3,16]].forEach(([im,nm,h,need],i)=>
+    STG.push({id:sid2('boss',i+1),area:'boss',n:i+1,boss:true,ids:[],size:need+h-1,need,h,img:'en/'+im,name:nm,rank:i<4?'ボス '+(i+1)+'/5':'最終ボス'}));
   return STG;
 }
 const mpOf=id=>(S.mp&&S.mp[id])||{c:0,s:0,n:0};
 const stageNext=st=>stages().find(x=>x.area===st.area&&x.n===st.n+1);
 const startIdx=()=>{const k=S.pf&&S.pf.pl&&S.pf.pl.k;const i=AREAS.findIndex(a=>a.k===k);return i>0&&i<6?i:0};
 const bossDone=k=>mpOf(sid2(k,NW+NM+1)).c>0;
-const areaOpen=k=>{const i=AREAS.findIndex(a=>a.k===k);return i<=startIdx()||bossDone(AREAS[i-1].k)};
+const areaOpen=k=>{if(k==='boss')return true;const i=AREAS.findIndex(a=>a.k===k);return i<=startIdx()||bossDone(AREAS[i-1].k)};
 const stageOpen=st=>areaOpen(st.area)&&(st.n===1||mpOf(sid2(st.area,st.n-1)).c>0);
 const areaProg=a=>{const ss=stages().filter(x=>x.area===a.k);return{ss,done:ss.filter(x=>mpOf(x.id).c>0).length}};
 const curArea=()=>{const si=startIdx();return AREAS.slice(si).concat(AREAS.slice(0,si)).find(a=>a.k!=='boss'&&areaProg(a).done<areaProg(a).ss.length)||AREAS[5]};
@@ -419,7 +422,7 @@ function questTiles(){
 function renderMap(){
   const el=$('#v-map'),cur=curArea(),sel=AREAS.find(a=>a.k===mapSel)||cur,pf=S.pf||{hero:'m'};
   const nodes=AREAS.map(a=>{
-    if(a.k==='boss'){const bl=!areaOpen('k1');return `<button class="wn boss${bl?' locked':''}" data-area="boss" style="left:${a.x*100}%;top:${a.y*100}%"><i>${bl?'？':'👑'}</i><span>${bl?'？？？':a.nm}</span></button>`}
+    if(a.k==='boss'){const bl=!areaOpen('k1');return `<button class="wn boss${bl?' locked':''}" data-area="boss" style="left:${a.x*100}%;top:${a.y*100}%"><i>👑</i><span>${a.nm}</span></button>`}
     const p=areaProg(a),full=p.done===p.ss.length;
     const lk=!areaOpen(a.k);
     return `<button class="wn${a===sel?' sel':''}${a===cur?' cur':''}${full?' full':''}${lk?' locked':''}" data-area="${a.k}" style="left:${a.x*100}%;top:${a.y*100}%"><i>${lk?'？':full?'✔':p.done+'/'+p.ss.length}</i><span>${lk?'？？？':a.nm}</span></button>`}).join('');
@@ -452,7 +455,7 @@ function renderMap(){
   const fog=ru?`<img class="wmist reveal" src="/quest/mist.webp" alt="" style="${mm(ru)}">`:'';
   try{localStorage.setItem('kanji-wo'+ED,JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
-  if(mapDet&&mapDet!=='boss'&&areaOpen(mapDet)){
+  if(mapDet&&areaOpen(mapDet)){
     const ar=AREAS.find(x=>x.k===mapDet),p=areaProg(ar);
     if(!stSel||!p.ss.some(x=>x.id===stSel))stSel=(p.ss.find(x=>!mpOf(x.id).c&&stageOpen(x))||p.ss[0]).id;
     const sx=p.ss.find(x=>x.id===stSel),sm=mpOf(sx.id),sop=stageOpen(sx);
@@ -465,7 +468,7 @@ function renderMap(){
     const rows=[];for(let i=0;i<p.ss.length;i+=4){const r=p.ss.slice(i,i+4);rows.push(Math.floor(i/4)%2?r.reverse():r)}
     const nd=x=>{const m=mpOf(x.id),op=stageOpen(x),isNext=op&&!m.c;
       return `<button class="pn${m.c?' clr':''}${op?'':' lock'}${isNext?' next':''}${x.id===stSel?' sel':''}${x.boss?' bossn':''}" data-ps="${x.id}" aria-label="${x.n}. ${esc(x.name)}"><img src="/quest/${x.img}.webp" alt=""><i>${op?x.n:'🔒'}</i>${m.c?`<em>${'★'.repeat(m.s)}</em>`:''}</button>`};
-    el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:12px"><button id="mback">‹ マップへ</button><span class="tag">${SUB[ar.k]} ・ ${p.done}/${p.ss.length}</span></div>
+    el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:12px"><button id="mback">‹ マップへ</button><span class="tag">${ar.k==='boss'?'全ボス集結':SUB[ar.k]} ・ ${p.done}/${p.ss.length}</span></div>
     <h2 style="margin:10px 0 4px">${esc(ar.nm)}</h2>
     <div class="ppath">${rows.map((r,ri)=>`<div class="pr${ri%2?' rev':''}">${r.map(nd).join('')}</div>`).join('')}</div>`;
     return;
@@ -477,7 +480,7 @@ function renderMap(){
 $('#v-map').addEventListener('click',e=>{
   if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q.filter(q=>q[1]===curArea().k),20));return}
   const a=e.target.closest('[data-area]');
-  if(a){if(a.dataset.area==='boss'){if(!areaOpen('k1')){lockMsg('？？？',areaOpen('k2')?AREAS[4].nm:'？？？');return}location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=mapDet=a.dataset.area;stSel=null;stView=false;renderMap();bgmSync();window.scrollTo(0,0);return}
+  if(a){if(a.dataset.area==='boss'){mapSel=mapDet='boss';stSel=null;stView=false;renderMap();bgmSync();window.scrollTo(0,0);return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=mapDet=a.dataset.area;stSel=null;stView=false;renderMap();bgmSync();window.scrollTo(0,0);return}
   if(e.target.closest('#pback')){stView=false;renderMap();window.scrollTo(0,0);return}
   if(e.target.closest('#mback')){mapDet=null;stView=false;renderMap();window.scrollTo(0,0);return}
   const ps=e.target.closest('[data-ps]');if(ps){const x=stages().find(z=>z.id===ps.dataset.ps);if(!x||!stageOpen(x)){lockMsg('','','ひとつ前の敵を倒すと、<br>この敵に挑戦できる。');return}stSel=x.id;stView=true;renderMap();window.scrollTo(0,0);return}
@@ -487,7 +490,7 @@ const prio2=q=>{const it=S.it[q[0]];if(!it)return 0;const s=status(q[0]);return 
 function startStage(st){
   stView=false;
   /* 毎回、そのワールドの問題から、まだ解いていない問題を優先してランダムに選ぶ（前にやった問題とかぶらない） */
-  const wp=Q.filter(q=>q[1]===st.area),grp=k=>shuffle(wp.filter(q=>prio2(q)===k));
+  const HARD=['書き取り','四字熟語','同音・同訓異字','対義語・類義語','誤字訂正','熟語の構成','送り仮名'],wp=st.area==='boss'?Q.filter(q=>(ED||q[1]==='k4')&&HARD.includes(q[2])):Q.filter(q=>q[1]===st.area),grp=k=>shuffle(wp.filter(q=>prio2(q)===k));
   const list=shuffle([0,1,2,3].flatMap(grp).slice(0,st.size));
   startQuiz(list,null,{stage:st,hearts:st.h,mon:[st.img,st.name,st.rank]});
   if(location.hash!=='#quiz')location.hash='#quiz';else route();
@@ -500,7 +503,7 @@ function stageEnd(){
   first=sess.first;const nx=stageNext(st);
   if(!sess.sePlayed){sess.sePlayed=1;sess.ended=1;SND.se(win?(st.boss?'bossdown':'clear'):'lose');bgmSync()}
   el.innerHTML=`<div class="qonly qclear fx${fxSkin()} ${win?'win':'lose'}${win&&st.boss?' bossdown':''}">${win?'<i class="burst"></i>':''}<div class="big">${win?(st.boss?'BOSS 撃破！':'STAGE CLEAR'):'DEFEAT'}</div>
-   <div class="sm">${win?`${esc(st.name)}を倒した！`:'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
+   <div class="sm">${win?(st.area==='boss'&&!nx?'👑 漢の頂を制覇した！':`${esc(st.name)}を倒した！`):'ライフがなくなった…'}</div><img src="/quest/${st.img}.webp" alt="" class="${win?'down':''}">
    ${win?`<div class="stars">${'★'.repeat(stars)}<span>${'★'.repeat(3-stars)}</span></div><div class="sm mut">ノーミスで★3</div>${first?`<div class="sm" style="color:var(--acc)">🪙 +${STAGE_COIN}</div>`:''}${sess.fg?`<div class="sm" style="color:var(--acc)">🍖 ごはん +${sess.fg}</div>`:''}${first&&nx?'<div class="sm" style="color:var(--acc)">次の敵が解放された！</div>':''}`
      :`<div class="sm mut">正解 ${sess.ok}／${sess.list.length}問。間違えた問題は明日の復習にも出る。</div>`}</div>
    <h2 class="qhide">${win?'クリア':'やり直し'}</h2>
@@ -572,12 +575,12 @@ $('#v-title').addEventListener('click',e=>{const b=e.target.closest('[data-ti]')
 const myTitle=()=>{const p=S.pf;if(!p||!p.ti||!(p.tl||[]).includes(p.ti))return'';const t=TITLES.find(x=>x.id===p.ti);return t?t.n:''};
 function nextStage(){const si=startIdx();for(const a of AREAS.slice(si).concat(AREAS.slice(0,si))){if(a.k==='boss')continue;const st=stages().filter(x=>x.area===a.k).find(x=>!mpOf(x.id).c&&stageOpen(x));if(st)return{a,st}}return null}
 function renderQuest(){
-  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}</small>`:`<span class="cl">👑 ボスに挑戦する</span><small>すべてのステージをクリア！ 模擬試験で最後の戦いへ</small>`}
+  {const n=nextStage(),b=$('#qcont');if(b)b.innerHTML=n?`<span class="cl">▶ つづきから冒険する</span><small>${esc(n.a.nm)}　${n.st.n}. ${esc(n.st.name)}</small>`:`<span class="cl">👑 漢の頂に挑戦する</span><small>すべてのステージをクリア！ 全ボスが待つ最後の戦いへ</small>`}
   const days=daysLeft(),st=streak(),L=questLv();
   $('#qstat').innerHTML=`<span class="fire">🔥 連続 ${st}日</span><a href="#shop" class="qcoin" aria-label="ショップへ">🪙${coinsLeft()}</a><span class="mut">Lv.${L.lv}${days===null?'':' ・ あと'+days+'日'}</span>`;
   const F=floorInfo();let cur=F.findIndex(f=>f.p<.6);const boss=cur<0;if(boss)cur=F.length;
   const f=F[Math.min(cur,F.length-1)];
-  $('#qtower').innerHTML=`<div class="row" style="justify-content:space-between"><b>🏰 合格の塔　${boss?'最上階':(cur+1)+'F'}</b><span class="sm mut">${boss?'模擬試験で挑戦！':SUB[f.k]+'　'+f.got+' / '+f.tot+'問'}</span></div>
+  $('#qtower').innerHTML=`<div class="row" style="justify-content:space-between"><b>🏰 合格の塔　${boss?'最上階':(cur+1)+'F'}</b><span class="sm mut">${boss?'漢の頂で挑戦！':SUB[f.k]+'　'+f.got+' / '+f.tot+'問'}</span></div>
     <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>`;
   const pf=S.pf||{hero:'m',pet:'k',best:0},pmys=isMys(S.pf),pst=pmys?0:petStage(loveOf(pf));
   $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
@@ -593,10 +596,10 @@ $('#v-home').addEventListener('click',e=>{
   const qo=e.target.closest('[data-qo]');if(qo){qopen=!qopen;renderQuest();return}
   const qt=e.target.closest('[data-qt]');if(qt){qtab=qt.dataset.qt;renderQuest();return}
   const wc=e.target.closest('[data-wc]');if(wc){wkClaim(wc.dataset.wc);return}
-  if(e.target.closest('#qcont')){const n=nextStage();if(n)startStage(n.st);else location.hash='#mock';return}
+  if(e.target.closest('#qcont')){const n=nextStage();if(n)startStage(n.st);else{mapSel=mapDet='boss';stSel=null;stView=false;if(location.hash!=='#map')location.hash='#map';else renderMap()}return}
   if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q.filter(q=>q[1]===curArea().k),20));return}
   const b=e.target.closest('[data-fl]');if(!b)return;
-  if(b.dataset.fl==='boss'){location.hash='#mock';return}
+  if(b.dataset.fl==='boss'){mapSel=mapDet='boss';stSel=null;stView=false;if(location.hash!=='#map')location.hash='#map';else renderMap();return}
   const k=b.dataset.fl;goQuiz(()=>pickBy(Q.filter(q=>q[1]===k),20));
 });
 const MON=[['golem','ルーンゴーレム','通常'],['minotaur','ラビリンスミノタウロス','強敵']];
@@ -1247,7 +1250,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 65</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 66</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
