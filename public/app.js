@@ -33,7 +33,7 @@ document.querySelectorAll('#tabs a').forEach(a=>{const k=a.getAttribute('href').
 let S={it:{},mins:{},cnt:{},ok:{},goal:30,gt:0,mock:[],pf:null,mp:{}};
 try{const r=JSON.parse(localStorage.getItem(KEY)||'null');if(r&&r.it)S=Object.assign(S,r)}catch(e){}
 if(S.ver!==3){if(!S.ver||S.ver<2){S.mock=[];S.it={}}S.mp={};S.ver=3}
-let ft=null,canPush=false,aiOn=false,sid=null;
+let ft=null,canPush=false,sid=null;
 try{sid=localStorage.getItem(SIDKEY)}catch(e){}
 let WIPED=0;
 function saveLocal(){if(WIPED)return;try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
@@ -348,99 +348,6 @@ $('#lbm').addEventListener('click',e=>{
     SND.se('coin');lb.n++;lb.d=today();p.lb=lb;p.bonus=(p.bonus||0)+c;lbFood=FOODLB[day]||0;if(lbFood)p.food=(p.food||0)+lbFood;p.t=Date.now();persist();lbGot=c;renderLB();return}
   if(e.target.closest('#lbok')){$('#lbm').hidden=true;route()}
 });
-
-/* ========= AI家庭教師 ========= */
-const TKEY='gyosei-tutor';
-let TUT=[],tutBusy=false,tutDraft='',tutImg=null;
-try{TUT=JSON.parse(localStorage.getItem(TKEY)||'[]')}catch(e){}
-const tSave=()=>{try{localStorage.setItem(TKEY,JSON.stringify(TUT.slice(-30)))}catch(e){}};
-const TSUG=['今日はなにを勉強すればいい？','部首の覚え方を教えて','同音異字の使い分けのコツは？','四字熟語を覚えるコツは？'];
-function tutCtx(){
-  const days=daysLeft();
-  const sub=Object.keys(SUB).map(k=>{let r=0,w=0,n=0;Q.forEach(q=>{if(q[1]!==k)return;const it=S.it[q[0]];if(it){n++;r+=it.r;w+=it.w}});
-    return `${SUB[k]}：${n}/${Q.filter(q=>q[1]===k).length}問に着手・正答率${r+w?Math.round(r/(r+w)*100)+'%':'—'}`}).join('\n');
-  const wrong=Q.filter(q=>S.it[q[0]]&&S.it[q[0]].b===0).sort((a,b)=>S.it[b[0]].t-S.it[a[0]].t).slice(0,5).map(q=>`・${q[3]}（答え：${q[7][q[4]]}）`).join('\n');
-  const tm=Object.values(S.mins).reduce((a,b)=>a+b,0);
-  const wu=unitStats().filter(o=>o.n>=3).sort((a,b)=>a.acc-b.acc).slice(0,3).map(o=>`${SUB[o.k]}・${o.u}（正答率${Math.round(o.acc*100)}%、${o.n}回）`).join('、');
-  const wk7=(()=>{let n=0,d=new Date();for(let i=0;i<7;i++){n+=S.cnt[fmt(d)]||0;d.setDate(d.getDate()-1)}return n})();
-  return `${S.pf&&S.pf.nick?'呼び名：'+S.pf.nick+'／':''}1日の目標${S.goal||30}問／直近7日で${wk7}問\n${wu?'苦手な分野：'+wu+'\n':''}${days===null?'受検日は未設定':'受検日まであと'+days+'日'}／連続${streak()}日／今日解いた数${S.cnt[today()]||0}問／復習待ち${ALLITEMS().filter(x=>isDue(x[0])).length}問／累計学習${(tm/60).toFixed(1)}時間\n${sub}${wrong?'\n最近まちがえた問題：\n'+wrong:''}`;
-}
-function renderTutor(){
-  const el=$('#v-tutor'),av='/quest/tutor_face.webp';
-  const msgs=TUT.map((m,i)=>m.r==='q'?tutQuizHtml(m,i,av):m.r==='p'?`<div class="tm a"><img src="${av}" alt=""><p class="tplan">${esc(m.t)}</p></div>`:m.r==='u'?`<div class="tm u"><p>${m.img?'📷 ':''}${esc(m.t)}</p></div>`:`<div class="tm a${m.err?' err':''}"><img src="${av}" alt=""><p>${esc(m.t)}</p></div>`).join('');
-  el.innerHTML=`${TUT.length?'<div class="row" style="justify-content:flex-end;margin-top:10px"><button id="tclr" class="sm">会話を消す</button></div>':''}
-  <div class="tcard${TUT.length?' mini':''}" style="margin-top:${TUT.length?4:16}px"><img class="tfig" src="/quest/tutor.webp" alt="AI家庭教師の先生"><div class="tsay"><b>先生</b><p>${esc(tutHello())}</p></div></div>
-  ${aiOn?'':'<div class="card soft sm">AI機能は準備中（サーバーの設定待ち）。</div>'}
-  <div class="tlog" id="tlog">${msgs}${tutBusy?`<div class="tm a"><img src="${av}" alt=""><p class="mut">考え中…</p></div>`:''}</div>
-  <div class="tacts"><button data-ta="plan">📋 今日のプラン</button><button data-ta="quiz">✏️ 先生が出題</button><button data-ta="weak">🎯 弱点を相談</button><button data-ta="img">📷 写真で質問</button></div>
-  <input type="file" id="timg" accept="image/*" hidden>
-  ${tutImg?`<div class="tpre"><img src="${tutImg}" alt="添付した写真"><button id="timgx" class="sm">取り消す</button></div>`:''}
-  ${TUT.length?'':`<div class="chips tsug">${TSUG.slice(0,3).map(t=>`<button data-ts="${esc(t)}">${esc(t)}</button>`).join('')}</div>`}
-  <div class="tin"><textarea id="tq" rows="2" maxlength="800" placeholder="質問を入力" aria-label="家庭教師への質問" ${aiOn?'':'disabled'}>${esc(tutDraft)}</textarea><button class="btn" id="tsend" ${aiOn&&!tutBusy?'':'disabled'}>送信</button></div>
-  <div class="sm mut" style="margin-top:4px;font-size:11px;text-align:center">AIの答えはまちがえることがあるよ</div>`;
-  const lg=$('#tlog');if(lg&&TUT.length)lg.lastElementChild.scrollIntoView({block:'nearest'});
-}
-function tutHello(){
-  const n=(S.pf&&S.pf.nick)||'',nm=n?n+'、':'',due=ALLITEMS().filter(x=>isDue(x[0])).length,done=S.cnt[today()]||0,st=streak();
-  if(TUT.length)return 'つづけて聞きたいことがあれば、どうぞ。';
-  if(st>=7)return `${nm}${st}日連続はすごい！この調子で、今日もいこう。`;
-  if(done>=(S.goal||30))return `${nm}今日の目標はもう達成。えらい！気になることがあれば聞いてね。`;
-  if(due>0)return `${nm}復習待ちが${due}問あるよ。まずそこからやろう。`;
-  return `やあ${n?'、'+n:''}！漢字や漢検のことなら なんでも聞いてね。わからない問題を写真でみせてもいいよ。`;
-}
-function tutQuizHtml(m,i,av){
-  const done=m.pick!=null;
-  const ch=m.c.map((c,j)=>`<button class="tqc${done?(j===m.a?' ok':j===m.pick?' ng':''):''}" data-tq="${i}:${j}" ${done?'disabled':''}>${j+1}. ${esc(c)}</button>`).join('');
-  return `<div class="tm a"><img src="${av}" alt=""><div class="tqz"><div class="tqh">先生の出題　<span class="mut">${esc(m.lab||'')}</span></div><p class="tqq">${esc(m.q)}</p>${ch}${done?`<div class="tqr ${m.pick===m.a?'v-ok':'v-ng'}"><b>${m.pick===m.a?'正解！':'おしい！答えは '+(m.a+1)+'（'+esc(m.c[m.a])+'）'}</b><p>${esc(m.e)}</p><div class="row" style="gap:8px"><button class="sm" data-ta="quiz">もう1問</button><button class="sm" data-tdoubt="${i}">先生に質問</button></div></div>`:''}</div></div>`;
-}
-function tutPickUnit(){
-  const us=unitStats(),r=us.filter(o=>o.n>=3).sort((a,b)=>a.acc-b.acc);
-  if(r.length)return r[Math.floor(Math.random()*Math.min(3,r.length))];
-  const t=us.filter(o=>o.n>0).sort((a,b)=>b.n-a.n)[0]||us.filter(o=>o.k==='k4')[0]||us[0];
-  return t;
-}
-async function tutAct(a){
-  if(tutBusy||!aiOn)return;
-  if(a==='img'){$('#timg').click();return}
-  if(a==='weak'){const us=unitStats().filter(o=>o.n>=3).sort((x,y)=>x.acc-y.acc).slice(0,3);
-    return tutSend(us.length?'私の苦手な分野を見て、なぜ間違えやすいのか、どう覚えればいいかを教えて。':'まだ問題を解いた数が少ないけど、これから何から始めるといい？')}
-  tutBusy=true;SND.se&&SND.se('tap');
-  try{
-    if(a==='plan'){TUT.push({r:'u',t:'今日のプランを作って'});tSave();renderTutor();
-      const t=await ai('plan',{c:tutCtx()});TUT.push({r:'p',t})}
-    else if(a==='quiz'){const u=tutPickUnit();TUT.push({r:'u',t:`${SUB[u.k]}・${u.u}で問題を出して`});tSave();renderTutor();
-      const avoid=TUT.filter(x=>x.r==='q').map(x=>x.q);
-      const q=await ai('quiz',{k:SUB[u.k],u:u.u,avoid});TUT.push({r:'q',q:q.q,c:q.c,a:q.a,e:q.e,lab:`${SUB[u.k]}・${u.u}`,pick:null})}
-  }catch(err){TUT.push({r:'a',t:err.message,err:1})}
-  tutBusy=false;tSave();if(location.hash==='#tutor')renderTutor();
-}
-function tutResize(file){return new Promise((ok,ng)=>{const im=new Image(),u=URL.createObjectURL(file);
-  im.onload=()=>{const k=Math.min(1,1024/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);let q=.75,d=c.toDataURL('image/jpeg',q);while(d.length>850000&&q>.3){q-=.15;d=c.toDataURL('image/jpeg',q)}d.length>890000?ng(new Error('写真が大きすぎる')):ok(d)};
-  im.onerror=()=>ng(new Error('写真を読みこめなかった'));im.src=u})}
-async function tutSend(text){
-  text=String(text||'').trim().slice(0,800);if(tutBusy||!aiOn||(!text&&!tutImg))return;
-  if(!text)text='この写真の漢字や問題を見て、教えてください。';
-  const img=tutImg;tutImg=null;
-  TUT.push({r:'u',t:text,img:img?1:0});tutDraft='';tutBusy=true;tSave();renderTutor();
-  try{
-    const m=TUT.filter(x=>!x.err&&(x.r==='u'||x.r==='a')).slice(-12).map(x=>({r:x.r,t:x.t}));
-    const a=await ai('tutor',{m,c:tutCtx(),img});TUT.push({r:'a',t:a});
-  }catch(err){TUT.push({r:'a',t:err.message,err:1})}
-  tutBusy=false;tSave();if(location.hash==='#tutor')renderTutor();
-}
-$('#v-tutor').addEventListener('click',e=>{
-  const s=e.target.closest('[data-ts]');if(s){tutSend(s.dataset.ts);return}
-  const ta=e.target.closest('[data-ta]');if(ta){tutAct(ta.dataset.ta);return}
-  const tq=e.target.closest('[data-tq]');if(tq){const[i,j]=tq.dataset.tq.split(':').map(Number),m=TUT[i];if(m&&m.r==='q'&&m.pick==null){m.pick=j;SND.se&&SND.se(j===m.a?'ok':'ng');tSave();renderTutor()}return}
-  const td=e.target.closest('[data-tdoubt]');if(td){const m=TUT[+td.dataset.tdoubt];if(m){tutDraft=`この問題について質問があります。\n「${m.q}」\n選択肢：${m.c.join('／')}\n答えは「${m.c[m.a]}」`;renderTutor();const q=$('#tq');q&&q.focus()}return}
-  if(e.target.closest('#timgx')){tutImg=null;renderTutor();return}
-  if(e.target.closest('#tsend')){tutSend($('#tq').value);return}
-  if(e.target.closest('#tclr')){if(confirm('会話を消しますか？')){TUT=[];tSave();renderTutor()}}
-});
-$('#v-tutor').addEventListener('change',async e=>{if(e.target.id!=='timg')return;const f=e.target.files&&e.target.files[0];if(!f)return;
-  try{tutImg=await tutResize(f);renderTutor()}catch(err){TUT.push({r:'a',t:err.message,err:1});renderTutor()}});
-$('#v-tutor').addEventListener('input',e=>{if(e.target.id==='tq')tutDraft=e.target.value});
 
 /* ========= ワールドマップ・ダンジョン（敵ごとに固定の問題） ========= */
 const AREAS=[
@@ -758,16 +665,12 @@ $('#qplay').addEventListener('click',async e=>{
     if(ok){const dead=sess.ok>=hpMax(sess);setTimeout(()=>SND.se(dead?((sess.stage&&sess.stage.boss)?'bossdown':'down'):'hit'),dead?220:130)}
     document.querySelectorAll('.chs button').forEach(b=>{b.disabled=true;if(+b.dataset.a===q[4]){b.style.borderColor='var(--ok)';b.classList.add('okp')}else if(b===a){b.style.borderColor='var(--ng)';b.classList.add('ngp')}});
     $('#qres').innerHTML=`<div class="card soft expl"><div class="verdict ${ok?'v-ok':'v-ng'}">${ok?'正解':'不正解'}　答えは ${q[4]+1}（${esc(q[7][q[4]])}）</div><p style="margin:4px 0">${esc(q[5])}</p><span class="ref">${esc(q[6])}</span></div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button>${aiOn?'<button id="qai">AIにくわしく聞く</button><button id="qtut">家庭教師に質問</button>':''}</div><div id="qaiout"></div>`;
+    <div class="row" style="margin-top:14px"><button class="btn" id="qnext">次へ</button></div>`;
     $('#qnext').focus();return}
   if(e.target.closest('#qnext')){sess.i++;sess.ans=null;if(sess.stage&&sess.ng>=sess.hearts)sess.over=true;if(sess.stage&&sess.ok>=hpMax(sess))sess.killed=1;renderQ();return}
   if(e.target.closest('#sretry')){startStage(sess.stage);return}
   if(e.target.closest('#snext')){const nx=stageNext(sess.stage);if(nx)startStage(nx);return}
   if(e.target.closest('#smap')){sess=null;setTimeout(bgmSync,0);$('#qplay').hidden=true;$('#qmenu').hidden=false;location.hash='#map';return}
-  if(e.target.closest('#qtut')){tutDraft=`この問題がよくわかりません。\n「${q[3]}」\n選択肢：${q[7].join('／')}\n答えは「${q[7][q[4]]}」`;location.hash='#tutor';return}
-  if(e.target.closest('#qai')){const out=$('#qaiout'),btn=$('#qai');btn.disabled=true;out.className='ai';out.textContent='考え中…';
-    try{out.textContent=await ai('explain',{q:q[3]+'\n選択肢：'+q[7].join('／'),a:q[7][q[4]],n:q[5],r:q[6]})}catch(err){out.textContent=err.message}
-    btn.disabled=false}
 });
 
 /* ========= 暗記（四字熟語・熟字訓） ========= */
@@ -828,13 +731,8 @@ $('#wplay').addEventListener('click',async e=>{
     grade(w[0],rate>=0.75&&len(ans)<=12);
     $('#wres').innerHTML=`<h3 style="margin-top:20px">答え合わせ</h3><div>${w[4].map((alts,i)=>`<span class="kw ${hit[i]?'y':'n'}">${hit[i]?'✓':'✗'} ${esc(alts[0])}</span>`).join('')}</div>
     <h3 style="margin-top:16px">正しい書き方</h3><p style="margin:4px 0">${esc(w[3])}</p>
-    ${aiOn?'<div class="row" style="margin-top:12px"><button id="wai">AIにくわしく見てもらう</button></div>':''}<div id="waiout"></div>`;
+`;
     $('#wres').dataset.ans=ans;return}
-  if(e.target.closest('#wai')){
-    const w=W.find(x=>x[0]===$('#wplay').dataset.id),ans=$('#wres').dataset.ans,out=$('#waiout'),btn=$('#wai');
-    btn.disabled=true;out.className='ai';out.textContent='採点中…';
-    try{out.textContent=await ai('grade',{q:w[2],m:w[3],a:ans})}catch(err){out.textContent=err.message}
-    btn.disabled=false}
 });
 
 /* ========= 模擬試験（級ごとの4択） ========= */
@@ -1066,10 +964,9 @@ const DOCS=[
 <h4>第1条（適用）</h4><p>この規約は、「漢字クエスト」（以下「本アプリ」）の利用条件を定めるものです。本アプリを使うときは、この規約に同意したものとみなします。</p>
 <h4>第2条（本アプリについて）</h4><ul><li>本アプリは、漢字の学習をゲーム形式で続けやすくするための学習支援アプリです。</li><li>本アプリは、公益財団法人日本漢字能力検定協会（以下「協会」）とは無関係の非公式アプリです。協会が運営・監修・推奨しているものではありません。</li><li>「漢検」「日本漢字能力検定」は協会の商標または登録商標です。本アプリでは、学習の目標となる試験の名前を示すためにだけ使っています。</li></ul>
 <h4>第3条（問題と学習効果）</h4><ul><li>本アプリの問題は、すべてオリジナルです。過去に出題された問題や、市販の問題集の問題ではありません。</li><li>各問題の級の割り当て・読み・解説・用例は、制作者の判断で作ったものです。公式の級別漢字表や試験の出題範囲、出題形式、採点基準と一致することは保証しません。</li><li>問題や解説に誤りがあるかもしれません。大事な内容は、辞書や協会の公式情報で確認してください。</li><li>本アプリの利用で、検定に合格することや、点数・級が上がることを保証するものではありません。</li><li>受検日、申込方法、検定料、合格基準などの最新情報は、必ず協会の公式サイトで確認してください。</li></ul>
-<h4>第4条（利用できる人）</h4><p>未成年の方は、保護者の方と内容を確認したうえで使ってください。フレンド機能とAI家庭教師は、特に保護者の方の目の届くところで使うことをおすすめします。</p>
+<h4>第4条（利用できる人）</h4><p>未成年の方は、保護者の方と内容を確認したうえで使ってください。フレンド機能は、特に保護者の方の目の届くところで使うことをおすすめします。</p>
 <h4>第5条（データの保存と同期コード）</h4><ul><li>学習の記録は、まずお使いの端末のブラウザに保存されます。</li><li>クラウド同期が使える場合は、記録がサーバーにも保存されます。「同期コード」は、あなたのデータを呼び出すための鍵です。他人に教えないでください。コードを知っている人は、あなたの記録を読み込めてしまいます。</li><li>ブラウザのデータ消去、端末の故障や紛失、同期コードの紛失などで記録が失われても、制作者は復元できません。</li></ul>
 <h4>第6条（フレンド・共闘機能）</h4><ul><li>フレンドコードは、友だちと遊ぶための公開用のコードです。同期コードとは別物です。</li><li>フレンドに見える情報は、ニックネーム、レベル、連続日数、正答率、主人公と相棒の見た目だけです。</li><li>次のことは禁止です：他人を傷つけるニックネームの使用、嫌がらせ、しつこい申請、電話番号・住所・学校名などの個人情報のやり取りの誘導、なりすまし。</li><li>共闘の結果は、各自の端末からの申告をもとにしています。不正な申告で結果をゆがめないでください。</li><li>いやな相手は、いつでも削除・ブロックできます。ブロックは相手に通知されません。</li></ul>
-<h4>第7条（AI家庭教師・AIの解説）</h4><ul><li>AI家庭教師とAIの解説は、人工知能が自動で答えを作っています。誤った内容や不正確な内容を答えることがあります。</li><li>入力した質問などの内容は、回答を作るために外部のAI提供事業者に送信されます。名前・住所・電話番号・学校名など、個人を特定できる情報は入力しないでください。</li><li>AIの回答をもとに行った行動の結果について、制作者は責任を負いません。</li></ul>
 <h4>第8条（ゲーム内のコインなど）</h4><ul><li>コイン、ごはん、スキンなどは、ゲーム内だけで使える仮想のものです。現金や他のサービスのポイントとの交換はできず、財産的な価値もありません。</li><li>現在、本アプリに課金はありません。</li><li>ゲームのバランス調整や不具合の修正のために、獲得量、必要な数、ステージの内容などを予告なく変えることがあります。</li></ul>
 <h4>第9条（禁止事項）</h4><ul><li>法令や公序良俗に反する行為</li><li>サーバーやネットワークに過度な負荷をかける行為、不正アクセス、サービスの運営を妨げる行為</li><li>他人の同期コードを使って他人のデータを読み込む・書き換える行為</li><li>本アプリの問題・文章・画像を、許可なく大量にコピーして配ったり、販売したりする行為</li><li>その他、制作者が不適切と判断する行為</li></ul>
 <h4>第10条（免責）</h4><ul><li>制作者は、本アプリが常に正常に動くこと、エラーがないこと、データが失われないことを保証しません。</li><li>本アプリの利用や利用できなかったことで生じた損害について、制作者は、法令上認められる範囲で責任を負いません。</li></ul>
@@ -1078,13 +975,12 @@ const DOCS=[
 <h4>第13条（準拠法）</h4><p>この規約は日本法に従います。</p>`],
 ['プライバシー（データの扱い）',`<h4>保存する情報</h4><ul><li>学習の記録（解いた問題の結果・日ごとの問題数と時間・ステージの進み具合・模擬試験の結果）</li><li>ニックネーム、主人公の性別、スキン、相棒の状態、コインやごはんの数</li><li>受検日、1日の目標問題数</li><li>同期コード、フレンドコード、フレンドと申請の一覧、共闘の記録</li></ul>
 <h4>保存する場所</h4><ul><li>端末のブラウザ（localStorage）</li><li>クラウド同期が有効な場合：外部のデータベースサービス（Upstash Redis）。サーバーは Vercel 上で動いています。</li></ul>
-<h4>外部への送信</h4><ul><li>AI家庭教師・AIの解説を使うときだけ、質問の内容、関係する問題の文章、学習状況の要約（正答率・苦手な分野・呼び名など）、添付した写真が、AI提供事業者（Anthropic）に送られます。写真はこのアプリには保存されません。</li><li>広告配信や、利用状況を追跡する仕組みは入れていません。</li></ul>
+<h4>外部への送信</h4><ul><li>広告配信や、利用状況を追跡する仕組みは入れていません。</li></ul>
 <h4>他の人に見える情報</h4><p>フレンドになった人には、ニックネーム、レベル、連続日数、正答率、主人公と相棒の見た目が見えます。それ以外の記録は見えません。同期コードは、誰にも見えません。</p>
 <h4>データの削除</h4><ul><li>この端末のデータは、ブラウザのサイトデータを消すと消えます。</li><li>クラウドに保存したデータは、設定の「データを削除する」で、自分で消せます。フレンド・申請・共闘の情報もあわせて消えます。</li><li>削除すると元に戻せません。他の端末にあるデータは、その端末で別に消す必要があります。</li></ul>
 <h4>お問い合わせ</h4><p class="sm">${CONTACT?esc(CONTACT):'お問い合わせ窓口は、現在準備中です。'}</p>`],
-['このアプリについての注意',`<ul><li><b>非公式です。</b>日本漢字能力検定協会とは関係がありません。</li><li><b>問題はオリジナルです。</b>過去問ではありません。級の分け方は目安で、公式の級別漢字表とは異なることがあります。</li><li>実際の試験とは、問題の形式・難しさ・量・時間配分が違います。</li><li>最新の試験情報は、必ず協会の公式サイトで確認してください。</li><li>「合格の目安」（4級〜準2級が約70%、2級以上が約80%）は、協会が公表している目安をもとにした、ゲーム内の目標です。</li><li>解説に気になる点があったら、AI家庭教師に聞くか、辞書で確かめてください。</li></ul>`],
-['フレンドと安全のルール',`<ul><li>ニックネームに、本名・学校名・住所などを使わないでください。</li><li>知らない人のフレンドコードに、むやみに申請しないでください。</li><li>フレンドコードを SNS などに公開すると、知らない人から申請が来ることがあります。教えるのは、安心できる友だちだけにしましょう。</li><li>いやなことがあったら、その相手を「削除」または「ブロック」してください。ブロックすると、フレンドから外れ、相手からの申請も届きません（相手には通知されません）。</li><li>共闘の問題は、自分の力で解いて楽しみましょう。</li></ul>`],
-['AI家庭教師について',`<ul><li>人工知能が答えています。まちがうことがあります。</li><li>個人を特定できる情報は入力しないでください。</li><li>入力した内容は、回答を作るために外部のAI提供事業者に送信されます。</li><li>医療・法律・お金などの相談には使わないでください。</li><li>写真には、顔・住所・名前など、個人がわかるものを写さないでください。</li><li>先生の出題は、AIがその場で作ったオリジナル問題です。まちがいが混じることがあるので、気になる点は辞書で確かめてください。</li><li>過去問の問題文を出すことはしません。</li></ul>`]];
+['このアプリについての注意',`<ul><li><b>非公式です。</b>日本漢字能力検定協会とは関係がありません。</li><li><b>問題はオリジナルです。</b>過去問ではありません。級の分け方は目安で、公式の級別漢字表とは異なることがあります。</li><li>実際の試験とは、問題の形式・難しさ・量・時間配分が違います。</li><li>最新の試験情報は、必ず協会の公式サイトで確認してください。</li><li>「合格の目安」（4級〜準2級が約70%、2級以上が約80%）は、協会が公表している目安をもとにした、ゲーム内の目標です。</li><li>解説に気になる点があったら、辞書で確かめてください。</li></ul>`],
+['フレンドと安全のルール',`<ul><li>ニックネームに、本名・学校名・住所などを使わないでください。</li><li>知らない人のフレンドコードに、むやみに申請しないでください。</li><li>フレンドコードを SNS などに公開すると、知らない人から申請が来ることがあります。教えるのは、安心できる友だちだけにしましょう。</li><li>いやなことがあったら、その相手を「削除」または「ブロック」してください。ブロックすると、フレンドから外れ、相手からの申請も届きません（相手には通知されません）。</li><li>共闘の問題は、自分の力で解いて楽しみましょう。</li></ul>`]];
 
 /* 見出しごとに折りたたむ（開閉状態は保持） */
 const FOLDOPEN={};
@@ -1225,7 +1121,7 @@ function renderRecord(){
 }
 
 /* ========= ルーティング ========= */
-const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','tutor','friends','me','settings','skin','weak','record','title'];
+const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','friends','me','settings','skin','weak','record','title'];
 const ME_SUB=['settings','skin','weak','record','title'];
 const tabOf=v=>ME_SUB.includes(v)?'me':v==='learn'||v==='write'||v==='cards'||v==='mock'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
 const WORLD_KEYS=['k4','k3','p2','k2','p1','k1'];
@@ -1241,20 +1137,14 @@ function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
-  if(v==='home')renderHome();if(v==='me')renderMe();{const bk=$('#backme');if(bk)bk.hidden=!ME_SUB.includes(v)}if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();if(v==='tutor')renderTutor();
+  if(v==='home')renderHome();if(v==='me')renderMe();{const bk=$('#backme');if(bk)bk.hidden=!ME_SUB.includes(v)}if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();
   if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();if(v==='skin')renderSkin();if(v==='weak')renderWeak();if(v==='record')renderRecord();if(v==='title')renderTitles();
   syncBest();checkEvo();bgmSync();checkTitles();
   window.scrollTo(0,0)}
 addEventListener('hashchange',route);route();
 setSync('この端末に保存中');
 
-/* ========= クラウド同期・AI ========= */
-async function ai(kind,p){
-  const r=await fetch('/api/ai',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({kind,id:sid,p})});
-  const v=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(v.error||'AIの応答を取得できませんでした。');
-  return kind==='quiz'?v.quiz:v.text;
-}
+/* ========= クラウド同期 ========= */
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(24)),b=>'abcdefghijkmnpqrstuvwxyz23456789'[b%32]).join('');
 function prune(){
   const ids=new Set([...Q,...CL,...N,...W].map(x=>x[0]));for(const k in S.it)if(!ids.has(k))delete S.it[k];
@@ -1298,7 +1188,6 @@ document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exa
 (async()=>{
   try{
     const c=await (await fetch('/api/config')).json();
-    aiOn=!!c.ai;
     if(!c.sync){setSync('この端末に保存中');return}
     if(!sid){sid=newId();try{localStorage.setItem(SIDKEY,sid)}catch(e){}}
     await pull();
