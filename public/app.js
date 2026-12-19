@@ -2,6 +2,9 @@
 let DEV=0,ED='-k4';try{const u=new URLSearchParams(location.search).get('dev');if(u==='1')localStorage.setItem('kanji-dev','1');if(u==='0'){localStorage.removeItem('kanji-dev');localStorage.removeItem('kanji-ed')}DEV=localStorage.getItem('kanji-dev')==='1'?1:0;if(!DEV)localStorage.removeItem('kanji-ed');ED=DEV&&localStorage.getItem('kanji-ed')==='full'?'':'-k4';
  /* 標準は4級だけ版。ふつう版（6級）は制作者用のサブ。はじめて4級版を開くときは、ふつう版のプロフィールを引き継ぐ */
  if(ED&&!localStorage.getItem('gyosei-navi-v1-k4')){const o=JSON.parse(localStorage.getItem('gyosei-navi-v1')||'null');if(o&&o.pf)localStorage.setItem('gyosei-navi-v1-k4',JSON.stringify({it:{},pf:o.pf,goal:o.goal,pl:{k:'k4',a:1,t:1}}))}}catch(e){}
+if(ED){for(const k in SUB)SUB[k]='4級';for(const A of [CL,N,W])for(let i=A.length-1;i>=0;i--)if(A[i][1]!=='k4')A.splice(i,1);
+ L[0]=['まず全体像：漢検（漢字検定）ってどんな試験？','<p>漢字の読み書きの力を、<b>10級から1級まで</b>の級ごとに測る検定。このアプリは<b>4級</b>を扱う。</p>\n<ul><li>4級：中学校在学程度（1,339字）</li></ul>\n<p>満点は200点。<b>合格の目安は約70%</b>。</p>\n<p>出題分野は、漢字の読み・書き取り・部首・送り仮名・対義語類義語・同音同訓異字・誤字訂正・四字熟語・熟語の構成など（毎回すべてが出るとは限らない）。</p>\n<p class="sm mut">出典：日本漢字能力検定協会の公式ページ。最新の日程や基準は必ず公式で確認すること。</p>']}
+const LVS=ED?['k4']:Object.keys(SUB);
 let calY=0,calM=0,calSel='';
 const KEY='gyosei-navi-v1'+ED,SIDKEY='gyosei-sync-id'+ED;
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -122,8 +125,8 @@ function renderHome(){
   /* 内訳 */
   const all=ALLITEMS(),c=counts(all);
   $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：4択${Q.length}問・四字熟語${CL.length}問・熟字訓カード${N.length}枚・書き取り${W.length}問</div>`;
-  $('#subj').innerHTML=Object.keys(SUB).map(k=>{
-    const items=all.filter(x=>x[1]===k),cc=counts(items),qs=Q.filter(q=>q[1]===k);let r=0,w=0;
+  $('#subj').innerHTML=LVS.map(k=>{
+    const items=ED?all:all.filter(x=>x[1]===k),cc=counts(items),qs=ED?Q:Q.filter(q=>q[1]===k);let r=0,w=0;
     qs.forEach(q=>{const it=S.it[q[0]];if(it){r+=it.r;w+=it.w}});
     const acc=r+w?Math.round(r/(r+w)*100)+'%':'未着手';
     return `<div class="srow"><div class="row"><b>${SUB[k]} <span class="mut sm">合格の目安 ${PTS[k]}%</span></b><span class="sm mut">${items.length}問・正答率 ${acc}</span></div>${stk(cc)}</div>`}).join('');
@@ -618,7 +621,7 @@ function clearHTML(){
 $('#lessons').innerHTML=L.map((l,i)=>`<details class="card lesson"${i===0?' open':''}><summary>${i+1}. ${esc(l[0])}</summary>${l[1]}</details>`).join('');
 
 /* ========= 一問一答 ========= */
-let qsub='all',sess=null;
+let qsub=ED?'k4':'all',sess=null;
 const qpool=()=>Q.filter(q=>qsub==='all'||q[1]===qsub);
 const prio=q=>{const s=status(q[0]);return isDue(q[0])||s==='redo'?0:s==='new'?1:2};
 const pickBy=(P,n)=>shuffle([0,1,2].flatMap(k=>shuffle(P.filter(q=>prio(q)===k))).slice(0,n));
@@ -631,7 +634,7 @@ function buildAuto(P,n){
 function startQuiz(list,again,x){sess=Object.assign({list,i:0,ok:0,ng:0,ans:null,again},x||{});$('#qmenu').hidden=true;$('#qplay').hidden=false;renderQ();bgmSync()}
 let qunOpen=false;
 function renderQMenu(){
-  $('#qchips').innerHTML=[['all','すべて'],...Object.entries(SUB)].map(([k,v])=>`<button data-s="${k}" aria-pressed="${qsub===k}">${v}</button>`).join('');
+  $('#qchips').innerHTML=ED?'':[['all','すべて'],...Object.entries(SUB)].map(([k,v])=>`<button data-s="${k}" aria-pressed="${qsub===k}">${v}</button>`).join('');
   const P=qpool(),due=P.filter(q=>isDue(q[0])),fresh=P.filter(q=>!S.it[q[0]]),weak=P.filter(q=>['redo','unsure'].includes(status(q[0])));
   const units=qsub==='all'?[]:[...new Set(P.map(q=>q[2]))];
   $('#qunits').innerHTML=units.length?`<details class="fold" ${qunOpen?'open':''} id="qud"><summary>単元から選ぶ（${units.length}）</summary>`+units.map(u=>{const it=P.filter(q=>q[2]===u),c=counts(it);
@@ -742,7 +745,7 @@ $('#wplay').addEventListener('click',async e=>{
 /* ========= 模擬試験（級ごとの4択） ========= */
 const MKEY='gyosei-mock-cur'+ED;
 const QM=Object.fromEntries(Q.map(q=>[q[0],q]));
-const MORDER=['k4','k3','p2','k2','p1','k1'];
+const MORDER=ED?['k4']:['k4','k3','p2','k2','p1','k1'];
 const MP=[{k:'real',n:'本番模試',q:50,m:60,d:'本番と同じ60分・200点満点。分野の配分と順番も、本番に近づけた',real:1},{k:'mini',n:'ミニ模試',q:20,m:30,d:'まずはここから。20問・30分'},{k:'full',n:'フル模試',q:40,m:60,d:'その級の問題をすべて解く。40問・60分'}];
 let cur=null,mtick=null;
 try{cur=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
@@ -794,7 +797,7 @@ function renderMmenu(){
   const hist=(S.mock||[]).filter(x=>x.v===2).slice(-5).reverse();
   const pcts=(S.mock||[]).filter(x=>x.v===2).map(x=>x.ok/x.tot);
   $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で合格の目安をとれば撃破。本番を意識して挑め！</div></div></div>
-  <div class="chips" id="mchips">${MORDER.map(k=>`<button data-mk="${k}" aria-pressed="${mkyu===k}">${SUB[k]}</button>`).join('')}</div>
+  <div class="chips" id="mchips" ${ED?'hidden':''}>${MORDER.map(k=>`<button data-mk="${k}" aria-pressed="${mkyu===k}">${SUB[k]}</button>`).join('')}</div>
   ${MP.map(p=>`<button class="card mpre" data-mp="${p.k}"><div class="row"><b>${SUB[mkyu]} ${p.n}</b><b style="color:var(--acc)">${p.q}問・${p.m}分</b></div><div class="sm mut" style="margin-top:4px">${p.d}（合格の目安 ${PTS[mkyu]}%）</div></button>`).join('')}
   <details class="fold"><summary>出題のしくみ</summary><div class="sm" style="padding-bottom:4px">このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div></details>
   ${hist.length?`<details class="fold"><summary>これまでの成績</summary><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${/本番/.test(x.n)?x.ok*4+'点 / 200点':x.ok+' / '+x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div></details>`:''}`;
@@ -917,7 +920,7 @@ function renderFriends(){
   ${rankHTML(d)}
   <h3>フレンド（${d.friends.length}）</h3>${d.friends.length?d.friends.map(p=>`<div class="card fr">${frAv(p)}<div class="fi"><b>${frName(p)}</b><span class="sm mut">${p.ti?'🏅'+esc(p.ti)+'　':''}Lv.${p.lv||1} ・ 🔥${p.st||0}日 ・ 正答率${p.acc||0}%</span></div>
   <div class="row" style="gap:6px"><button class="btn" data-inv="${p.code}">共闘に誘う</button><button data-del="${p.code}">削除</button><button data-blk="${p.code}">ブロック</button></div>
-  ${FR.inv===p.code?`<div class="chips" style="flex:1 1 100%">${Object.entries(SUB).map(([k,v])=>`<button data-mk="${k}">${v}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="card soft sm">まだフレンドがいない。コードを教え合って追加しよう。</div>'}
+  ${FR.inv===p.code?`<div class="chips" style="flex:1 1 100%">${Object.entries(SUB).filter(([k])=>LVS.includes(k)).map(([k,v])=>`<button data-mk="${k}">${v}</button>`).join('')}</div>`:''}</div>`).join(''):'<div class="card soft sm">まだフレンドがいない。コードを教え合って追加しよう。</div>'}
   <p class="sm mut" style="font-size:11px">ブロックすると、フレンドから外れて相手からの申請も届かなくなる（相手には通知されない）。共有されるのはニックネーム・レベル・連続日数・正答率・今週の問題数・クリアしたステージ数・称号・見た目だけ（ランキングにも使われる）。</p>`;
   foldify(el,['届いている申請','共闘ボス','ランキング','フレンド（*']);
 }
