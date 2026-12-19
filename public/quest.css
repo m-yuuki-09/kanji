@@ -565,3 +565,7 @@ nav.tabs a svg,nav.tabs a .tabface{width:25px!important;height:25px!important}
 img[src^="/quest/k"],img[src^="/quest/l"],img[src^="/quest/u"]{
   -webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%);
   -webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%);mask-composite:intersect}
+/* 主人公の絵：マントの左右が画像のふちで直線に切れているものがあるので、横のふちをぼかす */
+img[src^="/quest/hero/"],img[src^="/quest/skin/"]{
+  -webkit-mask-image:linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);
+  mask-image:linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%)}
