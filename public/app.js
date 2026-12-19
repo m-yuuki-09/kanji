@@ -481,9 +481,12 @@ $('#v-map').addEventListener('click',e=>{
   const ps=e.target.closest('[data-ps]');if(ps){const x=stages().find(z=>z.id===ps.dataset.ps);if(!x||!stageOpen(x)){lockMsg('','','ひとつ前の敵を倒すと、<br>この敵に挑戦できる。');return}stSel=x.id;stView=true;renderMap();window.scrollTo(0,0);return}
   const b=e.target.closest('[data-st]');if(b){const st=stages().find(x=>x.id===b.dataset.st);if(st)startStage(st)}
 });
+const prio2=q=>{const it=S.it[q[0]];if(!it)return 0;const s=status(q[0]);return s==='redo'||s==='unsure'?1:s==='ok'?2:3};
 function startStage(st){
   stView=false;
-  const by=new Map(Q.map(q=>[q[0],q])),list=st.ids.map(i=>by.get(i)).filter(Boolean);
+  /* 毎回、そのワールドの問題から、まだ解いていない問題を優先してランダムに選ぶ（前にやった問題とかぶらない） */
+  const wp=Q.filter(q=>q[1]===st.area),grp=k=>shuffle(wp.filter(q=>prio2(q)===k));
+  const list=shuffle([0,1,2,3].flatMap(grp).slice(0,st.size));
   startQuiz(list,null,{stage:st,hearts:st.h,mon:[st.img,st.name,st.rank]});
   if(location.hash!=='#quiz')location.hash='#quiz';else route();
   window.scrollTo(0,0);
