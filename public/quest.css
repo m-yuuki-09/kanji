@@ -535,3 +535,12 @@ details.fold .card{background:none;border:0;padding:0;box-shadow:none}
 .stscr h2{margin:4px 0 6px}
 .stl{display:flex;gap:10px;width:100%;margin:6px 0 12px}.stl>div{flex:1;background:#17130f;border-radius:8px;padding:8px 4px}
 .stl small{display:block;color:var(--mut);font-size:11px}.stl b{font-size:15px}
+
+/* クエスト：上にマップ、下にメニュー（スクロール不要） */
+#v-map .wmap{width:min(100%,calc((100dvh - 440px)*.667));min-width:200px;margin-left:auto;margin-right:auto}
+.qtiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.qtiles .qgi{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:62px;padding:6px 4px;background:#221c17;border:1.5px solid var(--line);border-radius:8px;color:inherit;text-decoration:none;font:inherit}
+.qtiles .qgi .ic{font-size:20px;color:#f2a33a;line-height:1}.qtiles .qgi .ic svg{width:22px;height:22px}
+.qtiles .qgi b{font-size:13px}
+.qtiles #qgo{background:#e8912a;border-color:#e8912a;color:#2a1a08}.qtiles #qgo .ic{color:#2a1a08}
+@media(max-height:700px){#v-map .wmap{width:min(100%,calc((100dvh - 400px)*.667));min-width:150px}.qtiles .qgi{min-height:52px}.qtiles .qgi .ic{font-size:17px}}

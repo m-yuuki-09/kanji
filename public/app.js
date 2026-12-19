@@ -100,7 +100,7 @@ function renderHome(){
     <div class="bar" style="margin-bottom:12px"><i style="width:${Math.min(100,done/goal*100)}%"></i></div>
     <button class="btn" id="goauto" style="width:100%;min-height:52px;font-size:17px">おまかせ出題で始める</button>`;
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
-  const G=[['べんきょう',[['quiz','一問一答',dq],['write','書き取り',0],['cards','暗記カード',dc],['learn','入門講義',0],['timer','タイマー',0]]]];
+  const G=[['べんきょう',[['timer','タイマー',0]]]];
   $('#quick').innerHTML=G.map(([t,it])=>`<div class="qgh">${t}</div><div class="qg">${it.map(([k,t2,d])=>k==='timer'?`<button id="tmtile" class="qgi"><span class="ic">⏱</span><b>${t2}</b></button>`:`<a href="#${k}" class="qgi"><span class="ic">${svg(k)}</span><b>${t2}</b>${d?`<span class="badge">${d}</span>`:''}</a>`).join('')}</div>`).join('');
   renderQuest();
   const due=ALLITEMS().filter(x=>isDue(x[0])).length;
@@ -496,6 +496,10 @@ function lockMsg(nm,pv,txt){
   el.hidden=false;el.classList.remove('in');void el.offsetWidth;el.classList.add('in');
   clearTimeout(lockT);lockT=setTimeout(()=>{el.hidden=true},2600)}
 $('#lockmsg').addEventListener('click',()=>{clearTimeout(lockT);$('#lockmsg').hidden=true});
+function questTiles(){
+  const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
+  const T=[['go','⚔','おまかせ20問',0],['quiz','','一問一答',dq],['mock','','模擬試験',0],['write','','書き取り',0],['cards','','暗記カード',dc],['learn','','入門講義',0]];
+  return `<div class="qtiles">${T.map(([k,ic,t,d])=>k==='go'?`<button id="qgo" class="qgi"><span class="ic">${ic}</span><b>${t}</b></button>`:`<a href="#${k}" class="qgi"><span class="ic">${svg(k)}</span><b>${t}</b>${d?`<span class="badge">${d}</span>`:''}</a>`).join('')}</div>`}
 function renderMap(){
   const el=$('#v-map'),cur=curArea(),sel=AREAS.find(a=>a.k===mapSel)||cur,pf=S.pf||{hero:'m'};
   const nodes=AREAS.map(a=>{
@@ -551,9 +555,10 @@ function renderMap(){
     return;
   }
   mapDet=null;
-  el.innerHTML=`<div class="wmap" style="margin-top:14px"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div><div class="sm mut" style="text-align:center;margin-top:8px">行きたい場所をタップ</div>`;
+  el.innerHTML=`<div class="wmap" style="margin-top:14px"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div>${questTiles()}`;
 }
 $('#v-map').addEventListener('click',e=>{
+  if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q.filter(q=>q[1]===curArea().k),20));return}
   const a=e.target.closest('[data-area]');
   if(a){if(a.dataset.area==='boss'){if(!areaOpen('k1')){lockMsg('？？？',areaOpen('k2')?AREAS[4].nm:'？？？');return}location.hash='#mock';return}if(!areaOpen(a.dataset.area)){const i=AREAS.findIndex(x=>x.k===a.dataset.area);lockMsg(AREAS[i].nm,areaOpen(AREAS[i-1].k)?AREAS[i-1].nm:'？？？');return}mapSel=mapDet=a.dataset.area;stSel=null;stView=false;renderMap();bgmSync();window.scrollTo(0,0);return}
   if(e.target.closest('#pback')){stView=false;renderMap();window.scrollTo(0,0);return}
@@ -1286,7 +1291,7 @@ $('#synccard').addEventListener('click',async e=>{
 });
 if(S.pf){dxGet();if(S.pf.food==null)S.pf.food=3;S.pf.seen=Math.min(S.pf.seen||0,petStage(S.pf.love||0));if((S.pf.skin||0)>4)S.pf.skin=0;if(Array.isArray(S.pf.own))S.pf.own=S.pf.own.filter(n=>n>=1&&n<=4)}
 prune();saveLocal();
-$('#qfr').addEventListener('click',()=>{location.hash='#mock'});
+
 $('#v-home').addEventListener('click',e=>{if(e.target.closest('#tmtile')){const t=$('#timecard');t.hidden=!t.hidden;if(!t.hidden)t.scrollIntoView({behavior:'smooth',block:'center'})}});
 document.addEventListener('change',e=>{if(e.target&&e.target.id==='examd'){S.exam=e.target.value||'';persist();renderHome()}});
 (async()=>{
