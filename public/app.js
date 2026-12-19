@@ -100,7 +100,7 @@ function renderHome(){
     <div class="bar" style="margin-bottom:12px"><i style="width:${Math.min(100,done/goal*100)}%"></i></div>
     <button class="btn" id="goauto" style="width:100%;min-height:52px;font-size:17px">おまかせ出題で始める</button>`;
   const dq=Q.filter(q=>isDue(q[0])).length,dc=[...CL,...N].filter(x=>isDue(x[0])).length;
-  const G=[['べんきょう',[['timer','タイマー',0]]]];
+  const G=[];
   $('#quick').innerHTML=G.map(([t,it])=>`<div class="qgh">${t}</div><div class="qg">${it.map(([k,t2,d])=>k==='timer'?`<button id="tmtile" class="qgi"><span class="ic">⏱</span><b>${t2}</b></button>`:`<a href="#${k}" class="qgi"><span class="ic">${svg(k)}</span><b>${t2}</b>${d?`<span class="badge">${d}</span>`:''}</a>`).join('')}</div>`).join('');
   renderQuest();
   const due=ALLITEMS().filter(x=>isDue(x[0])).length;
@@ -555,7 +555,8 @@ function renderMap(){
     return;
   }
   mapDet=null;
-  el.innerHTML=`<div class="wmap" style="margin-top:14px"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div>${questTiles()}`;
+  el.innerHTML=`<div class="wscroll" id="wscr"><div class="wmap"><img src="/quest/map.webp" alt="ワールドマップ">${dark}${fog}${nodes}${hero}</div></div>${questTiles()}`;
+  [0,120,400].forEach(dl=>setTimeout(()=>{const sc=$('#wscr');if(!sc||!sc.clientHeight||sc.dataset.ap)return;if(dl)sc.dataset.ap=1;const w=sc.clientWidth||innerWidth-32,h=sc.clientHeight||innerHeight-355;sc.scrollTop=Math.max(0,cur.y*w*1.5-h*.6)},dl));
 }
 $('#v-map').addEventListener('click',e=>{
   if(e.target.closest('#qgo')){goQuiz(()=>buildAuto(Q.filter(q=>q[1]===curArea().k),20));return}
