@@ -124,7 +124,7 @@ function renderHome(){
   $('#hbar').style.width=Math.min(100,h/GOAL_H*100)+'%';
   /* 内訳 */
   const all=ALLITEMS(),c=counts(all);
-  $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：4択${Q.length}問・四字熟語${CL.length}問・熟字訓カード${N.length}枚・書き取り${W.length}問</div>`;
+  $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：4択${ED?Q.filter(q=>q[1]==='k4').length:Q.length}問・四字熟語${CL.length}問・熟字訓カード${N.length}枚・書き取り${W.length}問</div>`;
   $('#subj').innerHTML=LVS.map(k=>{
     const items=ED?all:all.filter(x=>x[1]===k),cc=counts(items),qs=ED?Q:Q.filter(q=>q[1]===k);let r=0,w=0;
     qs.forEach(q=>{const it=S.it[q[0]];if(it){r+=it.r;w+=it.w}});
