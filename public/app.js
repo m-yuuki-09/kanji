@@ -1,5 +1,7 @@
 /* 漢字クエスト — 画面とロジック（データは data*.js） */
-let DEV=0,ED='';try{const u=new URLSearchParams(location.search).get('dev');if(u==='1')localStorage.setItem('kanji-dev','1');if(u==='0'){localStorage.removeItem('kanji-dev');localStorage.removeItem('kanji-ed')}DEV=localStorage.getItem('kanji-dev')==='1'?1:0;if(!DEV)localStorage.removeItem('kanji-ed');ED=localStorage.getItem('kanji-ed')==='k4'?'-k4':''}catch(e){}
+let DEV=0,ED='-k4';try{const u=new URLSearchParams(location.search).get('dev');if(u==='1')localStorage.setItem('kanji-dev','1');if(u==='0'){localStorage.removeItem('kanji-dev');localStorage.removeItem('kanji-ed')}DEV=localStorage.getItem('kanji-dev')==='1'?1:0;if(!DEV)localStorage.removeItem('kanji-ed');ED=DEV&&localStorage.getItem('kanji-ed')==='full'?'':'-k4';
+ /* 標準は4級だけ版。ふつう版（6級）は制作者用のサブ。はじめて4級版を開くときは、ふつう版のプロフィールを引き継ぐ */
+ if(ED&&!localStorage.getItem('gyosei-navi-v1-k4')){const o=JSON.parse(localStorage.getItem('gyosei-navi-v1')||'null');if(o&&o.pf)localStorage.setItem('gyosei-navi-v1-k4',JSON.stringify({it:{},pf:o.pf,goal:o.goal,pl:{k:'k4',a:1,t:1}}))}}catch(e){}
 let calY=0,calM=0,calSel='';
 const KEY='gyosei-navi-v1'+ED,SIDKEY='gyosei-sync-id'+ED;
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -327,7 +329,7 @@ $('#plc').addEventListener('click',e=>{
 let lbGot=null,lbFood=0;
 function checkLogin(){
   const p=S.pf;if(!booted||!p||!$('#onb').hidden||!$('#lbm').hidden||!$('#plc').hidden)return;
-  if(!p.pl){if(Object.values(S.mp||{}).some(m=>m&&m.c>0)){p.pl={k:'k4',a:1,t:Date.now()};persist()}else{showPlc();return}}
+  if(!p.pl){if(ED||Object.values(S.mp||{}).some(m=>m&&m.c>0)){p.pl={k:'k4',a:1,t:Date.now()};persist()}else{showPlc();return}}
   const lb=p.lb||{n:0,d:''};if(lb.d===today())return;
   lbGot=null;renderLB();$('#lbm').hidden=false;
 }
@@ -1231,10 +1233,10 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう'}（タップで切りかえ）</button>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
-  if(e.target.closest('#edsw')){const to=ED?'':'k4';if(confirm(to?'「4級だけ版」に切りかえますか？\n6つの世界すべてが4級の問題になります。進み具合は、ふつう版とは別に保存されます。':'「ふつう版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'-k4':'');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','k4');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
+  if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
   const c=e.target.closest('[data-cd]');if(c){calSel=c.dataset.cd;renderMe();return}
   const m=e.target.closest('[data-cm]');if(m){calM+=+m.dataset.cm;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}renderMe()}
 });

@@ -4,7 +4,7 @@ Q.push(...JSON.parse("[[\"k4g0001\",\"k4\",\"送り仮名\",\"「まう」を漢
 
 /* ===== 「4級だけ版」：全6級の世界を4級の問題にする（問題数は各級そのまま） ===== */
 (function(){
-  let on=false;try{on=localStorage.getItem('kanji-ed')==='k4'&&localStorage.getItem('kanji-dev')==='1'}catch(e){}
+  let on=true;try{on=!(localStorage.getItem('kanji-ed')==='full'&&localStorage.getItem('kanji-dev')==='1')}catch(e){}
   if(!on)return;
   const base=Q.filter(q=>q[1]==='k4');
   for(let i=Q.length-1;i>=0;i--)if(Q[i][1]!=='k4')Q.splice(i,1);
