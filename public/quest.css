@@ -561,3 +561,7 @@ nav.tabs a svg,nav.tabs a .tabface{width:25px!important;height:25px!important}
 /* ホーム：主人公を相棒に対して小さく見えないように */
 :root[data-skin=quest] .qparty .chars{height:176px}
 :root[data-skin=quest] .qparty .chars img:not(.fox){max-height:none!important}
+/* 相棒の絵は、もとの画像の下・左右が直線で切れているので、ふちをぼかして見切れを目立たなくする */
+img[src^="/quest/k"],img[src^="/quest/l"],img[src^="/quest/u"]{
+  -webkit-mask-image:linear-gradient(to bottom,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%);
+  -webkit-mask-composite:source-in;mask-image:linear-gradient(to bottom,#000 78%,transparent 100%),linear-gradient(to right,transparent 0,#000 7%,#000 93%,transparent 100%);mask-composite:intersect}
