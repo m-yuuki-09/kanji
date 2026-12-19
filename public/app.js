@@ -124,7 +124,7 @@ function renderHome(){
   $('#hbar').style.width=Math.min(100,h/GOAL_H*100)+'%';
   /* 内訳 */
   const all=ALLITEMS(),c=counts(all);
-  $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：4択${ED?Q.filter(q=>q[1]==='k4').length:Q.length}問・四字熟語${CL.length}問・熟字訓カード${N.length}枚・書き取り${W.length}問</div>`;
+  $('#overall').innerHTML=`${stk(c)}${legend(c)}<div class="sm mut" style="margin-top:10px">収録：4択${Q.length}問・四字熟語${CL.length}問・熟字訓カード${N.length}枚・書き取り${W.length}問</div>`;
   $('#subj').innerHTML=LVS.map(k=>{
     const items=ED?all:all.filter(x=>x[1]===k),cc=counts(items),qs=ED?Q:Q.filter(q=>q[1]===k);let r=0,w=0;
     qs.forEach(q=>{const it=S.it[q[0]];if(it){r+=it.r;w+=it.w}});
@@ -622,7 +622,7 @@ $('#lessons').innerHTML=L.map((l,i)=>`<details class="card lesson"${i===0?' open
 
 /* ========= 一問一答 ========= */
 let qsub=ED?'k4':'all',sess=null;
-const qpool=()=>Q.filter(q=>qsub==='all'||q[1]===qsub);
+const qpool=()=>Q.filter(q=>ED||qsub==='all'||q[1]===qsub);
 const prio=q=>{const s=status(q[0]);return isDue(q[0])||s==='redo'?0:s==='new'?1:2};
 const pickBy=(P,n)=>shuffle([0,1,2].flatMap(k=>shuffle(P.filter(q=>prio(q)===k))).slice(0,n));
 function buildAuto(P,n){
@@ -756,7 +756,7 @@ function markRedo(id){const it=Object.assign({b:0,r:0,w:0},S.it[id]);it.b=0;it.w
 let mkyu='k4';
 const REAL_Q=[['読み',15],['部首',3],['熟語の構成',2],['四字熟語',6],['対義語・類義語',3],['同音・同訓異字',6],['送り仮名',3],['書き取り',12]]; // 本番風の配分と並び（読みから始まり、書き取りで終わる）
 function genMock(k,n,real){
-  const P=Q.filter(q=>q[1]===k),mk=q=>({s:k,u:q[2],id:q[0],c:q[4],o:q[7]});
+  const P=Q.filter(q=>ED||q[1]===k),mk=q=>({s:k,u:q[2],id:q[0],c:q[4],o:q[7]});
   if(!real)return shuffle(P).slice(0,n).map(mk);
   const used=new Set(),part=[];
   REAL_Q.forEach(([u,m])=>{const g=shuffle(P.filter(q=>q[2]===u)).slice(0,m);g.forEach(q=>used.add(q[0]));part.push([u,g])});
