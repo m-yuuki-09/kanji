@@ -1,5 +1,7 @@
 /* 漢字クエスト — 画面とロジック（データは data*.js） */
-const KEY='gyosei-navi-v1',SIDKEY='gyosei-sync-id';
+let ED='';try{ED=localStorage.getItem('kanji-ed')==='k4'?'-k4':''}catch(e){}
+let calY=0,calM=0,calSel='';
+const KEY='gyosei-navi-v1'+ED,SIDKEY='gyosei-sync-id'+ED;
 const fmt=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const today=()=>fmt(new Date());
 const addDays=(s,n)=>{const[y,m,d]=s.split('-').map(Number);return fmt(new Date(y,m-1,d+n))};
@@ -414,7 +416,7 @@ function renderMap(){
     const p=areaProg(a),full=p.done===p.ss.length;
     const lk=!areaOpen(a.k);
     return `<button class="wn${a===sel?' sel':''}${a===cur?' cur':''}${full?' full':''}${lk?' locked':''}" data-area="${a.k}" style="left:${a.x*100}%;top:${a.y*100}%"><i>${lk?'？':full?'✔':p.done+'/'+p.ss.length}</i><span>${lk?'？？？':a.nm}</span></button>`}).join('');
-  let seen;try{seen=JSON.parse(localStorage.getItem('kanji-wo')||'null')}catch(e){seen=null}
+  let seen;try{seen=JSON.parse(localStorage.getItem('kanji-wo'+ED)||'null')}catch(e){seen=null}
   const openNow=AREAS.filter(a=>a.k!=='boss'&&areaOpen(a.k)).map(a=>a.k);
   if(!Array.isArray(seen))seen=openNow; // はじめて見る端末では、いま開いている世界を「見た」ことにする
   const mistOf=ks=>{ // 霧のマスク：マップの上側を世界ごとの区画に分け、隠す世界の区画を雲で覆う
@@ -441,7 +443,7 @@ function renderMap(){
   const mu=mistOf(lockedKs),ru=mistOf(revKs);
   const dark=mu?`<img class="wmist" src="/quest/mist.webp" alt="" style="${mm(mu)}">`:'';
   const fog=ru?`<img class="wmist reveal" src="/quest/mist.webp" alt="" style="${mm(ru)}">`:'';
-  try{localStorage.setItem('kanji-wo',JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
+  try{localStorage.setItem('kanji-wo'+ED,JSON.stringify([...new Set([...seen,...openNow])]))}catch(e){}
   const hero=`<img class="whero" src="${heroOf(pf)}" alt="" style="left:${cur.x*100}%;top:${cur.y*100}%">`;
   if(mapDet&&mapDet!=='boss'&&areaOpen(mapDet)){
     const ar=AREAS.find(x=>x.k===mapDet),p=areaProg(ar);
@@ -736,7 +738,7 @@ $('#wplay').addEventListener('click',async e=>{
 });
 
 /* ========= 模擬試験（級ごとの4択） ========= */
-const MKEY='gyosei-mock-cur';
+const MKEY='gyosei-mock-cur'+ED;
 const QM=Object.fromEntries(Q.map(q=>[q[0],q]));
 const MORDER=['k4','k3','p2','k2','p1','k1'];
 const MP=[{k:'real',n:'本番模試',q:50,m:60,d:'本番と同じ60分・200点満点。分野の配分と順番も、本番に近づけた',real:1},{k:'mini',n:'ミニ模試',q:20,m:30,d:'まずはここから。20問・30分'},{k:'full',n:'フル模試',q:40,m:60,d:'その級の問題をすべて解く。40問・60分'}];
@@ -1018,7 +1020,7 @@ $('#v-settings').addEventListener('click',async e=>{const g=e.target.closest('[d
     try{
       if(sid&&canPush){try{await frApi('wipe')}catch(err){}const r=await fetch('/api/sync?id='+sid,{method:'DELETE'});if(!r.ok)throw new Error('cloud')}
       clearTimeout(ft);canPush=false;WIPED=1;
-      for(const k of [KEY,SIDKEY,TKEY,MKEY,STORYKEY])try{localStorage.removeItem(k)}catch(err){}
+      for(const k of [KEY,SIDKEY,MKEY,STORYKEY,"kanji-wo"+ED,"kanji-ed"])try{localStorage.removeItem(k)}catch(err){}
       location.reload();
     }catch(err){m.textContent='クラウドのデータを削除できなかった。通信を確認して、もう一度ためしてね。'}
   }
@@ -1212,7 +1214,6 @@ sndIcon();bgmSync();
 })();
 
 /* ========= マイページ ========= */
-let calY=0,calM=0,calSel='';
 function renderMe(){
   const el=$('#v-me'),p=S.pf;if(!p){el.innerHTML='';return}
   if(!calY){const n=new Date();calY=n.getFullYear();calM=n.getMonth()}if(!calSel)calSel=today();
@@ -1230,9 +1231,10 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}<button class="merow" id="edsw" style="width:100%;text-align:left"><span class="ic">🔀</span><b>版の切りかえ</b><small>いま：${ED?'4級だけ版':'ふつう版'}</small><i>›</i></button></div>`;
 }
 $('#v-me').addEventListener('click',e=>{
+  if(e.target.closest('#edsw')){const to=ED?'':'k4';if(confirm(to?'「4級だけ版」に切りかえますか？\n6つの世界すべてが4級の問題になります。進み具合は、ふつう版とは別に保存されます。':'「ふつう版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'-k4':'');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','k4');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
   const c=e.target.closest('[data-cd]');if(c){calSel=c.dataset.cd;renderMe();return}
   const m=e.target.closest('[data-cm]');if(m){calM+=+m.dataset.cm;if(calM<0){calM=11;calY--}if(calM>11){calM=0;calY++}renderMe()}
 });
