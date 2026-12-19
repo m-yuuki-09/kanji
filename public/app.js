@@ -580,7 +580,7 @@ function renderQuest(){
   $('#qtower').innerHTML=`<div class="row" style="justify-content:space-between"><b>🏰 合格の塔　${boss?'最上階':(cur+1)+'F'}</b><span class="sm mut">${boss?'模擬試験で挑戦！':SUB[f.k]+'　'+f.got+' / '+f.tot+'問'}</span></div>
     <div class="floors">${F.map((x,i)=>`<button class="fl ${i<cur?'clr':i===cur?'now':'lock'}" data-fl="${x.k}" aria-label="${i+1}階 ${SUB[x.k]}"><span>${i<cur?'✔':i===cur?'⚔':'🔒'}</span><small>${i+1}F</small></button>`).join('')}<button class="fl boss ${boss?'now':'lock'}" data-fl="boss" aria-label="最上階 ボス"><span>👿</span><small>BOSS</small></button></div>`;
   const pf=S.pf||{hero:'m',pet:'k',best:0},pmys=isMys(S.pf),pst=pmys?0:petStage(loveOf(pf));
-  $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(120,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
+  $('#qparty').innerHTML=`<a href="#pet" class="party" aria-label="相棒の育成へ"><div class="chars"><span class="flame">🔥</span><img src="${heroOf(pf)}" alt="主人公" style="height:${heroH(150,pf)}px"><img src="${petImg(pmys?'k':pf.pet,pst)}" alt="相棒" class="fox${pmys?' mys':''}"><span class="flame">🔥</span></div>
     <div class="gauges"><span>EXP</span><div class="g"><i style="width:${L.exp/L.need*100}%;background:#5b9cf0"></i></div><span>${L.exp}/${L.need}</span></div></a>`;
   const done=S.cnt[today()]||0,goal=S.goal||30,due=ALLITEMS().filter(x=>isDue(x[0])).length,mins=S.mins[today()]||0;
   const QS=[[`一問一答を${goal}問解く（${Math.min(done,goal)}/${goal}）`,done>=goal,true],[`復習待ちの敵をすべて倒す（残り${due}）`,due===0],[`30分の修行を記録する（${mins}分）`,mins>=30]];
@@ -1247,7 +1247,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 63</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 64</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}

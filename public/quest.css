@@ -558,3 +558,6 @@ nav.tabs a svg,nav.tabs a .tabface{width:25px!important;height:25px!important}
 #mplay .opt.sel{border-color:#f2a33a!important;background:#3a2a14!important;box-shadow:0 0 0 2px #f2a33a,0 0 14px rgba(242,163,58,.4)!important}
 #mplay .opt.sel b{background:#f2a33a!important;color:#1b1206!important}
 #mplay .opt.sel span::after{content:'　✓ 選択中';color:#f2a33a;font-weight:700;font-size:12px}
+/* ホーム：主人公を相棒に対して小さく見えないように */
+:root[data-skin=quest] .qparty .chars{height:176px}
+:root[data-skin=quest] .qparty .chars img:not(.fox){max-height:none!important}
