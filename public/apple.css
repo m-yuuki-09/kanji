@@ -26,12 +26,12 @@ button,.qgi,.opt{border-radius:16px}
 .merows{gap:0;border-radius:20px;overflow:hidden;background:#221c17;border:.5px solid var(--hair)}
 .merow{border:0;border-radius:0;background:transparent;border-bottom:.5px solid var(--hair);padding:16px 16px}
 .merow:last-child{border-bottom:0}
-.merow:active,.merow.pr{background:rgba(255,255,255,.07)}
+.merow:active,.merow.pressing{background:rgba(255,255,255,.07)}
 /* 5. 押した瞬間にへこみ、はなすとばねで戻る */
 button,a.qgi,#tabs a,.merow,.opt,.wn,.storybtn,[data-a],[role=button]{transition:transform .55s var(--spb),background-color .2s,box-shadow .2s,border-color .2s}
-.pr.pr{transform:scale(.95)!important;transition-duration:.1s!important;transition-timing-function:ease-out!important}
-.opt.pr.pr{transform:scale(.97)!important}
-#tabs a.pr.pr{transform:scale(.9)!important}
+.pressing.pressing{transform:scale(.95)!important;transition-duration:.1s!important;transition-timing-function:ease-out!important}
+.opt.pressingessing.pressing{transform:scale(.97)!important}
+#tabs a.pressingessing.pressing{transform:scale(.9)!important}
 /* 6. 画面のきりかえ・シート：下からばねで出る */
 @media (prefers-reduced-motion:no-preference){
   .view.on{animation:vin2 .5s var(--sp) both}

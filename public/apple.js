@@ -5,13 +5,13 @@
   var SOUND='#tabs a,.qgi,.btn,.merow,.wn,.storybtn';
   var cur=null;
   var buzz=function(ms){try{navigator.vibrate&&navigator.vibrate(ms)}catch(e){}};
-  var clear=function(){if(cur){cur.classList.remove('pr');cur=null}};
+  var clear=function(){if(cur){cur.classList.remove('pressing');cur=null}};
   /* 指がふれた その瞬間に、見た目と音を出す（clickを待たない） */
   document.addEventListener('pointerdown',function(e){
     if(e.button>0)return;
     var t=e.target.closest&&e.target.closest(PRESS);
     if(!t||t.disabled)return;
-    clear();cur=t;t.classList.add('pr');
+    clear();cur=t;t.classList.add('pressing');
     if(t.matches(SOUND)&&window.SND&&SND.se&&t.id!=='sndbtn'){SND.se('tap');t.dataset.tp=String(performance.now());buzz(5)}
   },{passive:true,capture:true});
   /* 指を外へずらしたら取り消し */

@@ -470,7 +470,7 @@ function renderMap(){
       return `<button class="pn${m.c?' clr':''}${op?'':' lock'}${isNext?' next':''}${x.id===stSel?' sel':''}${x.boss?' bossn':''}" data-ps="${x.id}" aria-label="${x.n}. ${esc(x.name)}"><img src="/quest/${x.img}.webp" alt=""><i>${op?x.n:'🔒'}</i>${m.c?`<em>${'★'.repeat(m.s)}</em>`:''}</button>`};
     el.innerHTML=`<div class="row" style="justify-content:space-between;margin-top:12px"><button id="mback">‹ マップへ</button><span class="tag">${ar.k==='boss'?'全ボス集結':SUB[ar.k]} ・ ${p.done}/${p.ss.length}</span></div>
     <h2 style="margin:10px 0 4px">${esc(ar.nm)}</h2>
-    <div class="ppath">${rows.map((r,ri)=>`<div class="pr${ri%2?' rev':''}">${r.map(nd).join('')}</div>`).join('')}</div>`;
+    <div class="ppath">${rows.map((r,ri)=>`<div class="pr${ri%2?' rev':''}">${r.map(nd).join('')}</div>`).join('')}</div>${questTiles()}`;
     return;
   }
   mapDet=null;
@@ -1252,7 +1252,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 71</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 72</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
