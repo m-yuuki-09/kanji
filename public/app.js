@@ -804,11 +804,12 @@ function renderMock(){
 function renderMmenu(){
   const hist=(S.mock||[]).filter(x=>x.v===2).slice(-5).reverse();
   const pcts=(S.mock||[]).filter(x=>x.v===2).map(x=>x.ok/x.tot);
-  $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で合格の目安をとれば撃破。本番を意識して挑め！</div></div></div>
+  $('#mmenu').innerHTML=`<div class="qonly card qboss"><img src="/quest/dragon.webp" alt="塔の守護者"><div><b>合格の塔 最上階の守護者</b><div class="sm mut">模試で合格の目安をとれば撃破。本番を意識して挑め！</div></div></div><h2>模擬試験（4択）</h2>
+  <p class="mut sm" style="margin-top:-6px">級を選んで、時間を測って解く。終わると採点と分野ごとの弱点が出て、間違えた問題は明日の復習に回る。</p>
   <div class="chips" id="mchips" ${ED?'hidden':''}>${MORDER.map(k=>`<button data-mk="${k}" aria-pressed="${mkyu===k}">${SUB[k]}</button>`).join('')}</div>
   ${MP.map(p=>`<button class="card mpre" data-mp="${p.k}"><div class="row"><b>${SUB[mkyu]} ${p.n}</b><b style="color:var(--acc)">${p.q}問・${p.m}分</b></div><div class="sm mut" style="margin-top:4px">${p.d}（合格の目安 ${PTS[mkyu]}%）</div></button>`).join('')}
-  <details class="fold"><summary>出題のしくみ</summary><div class="sm" style="padding-bottom:4px">このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div></details>
-  ${hist.length?`<details class="fold"><summary>これまでの成績</summary><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${/本番/.test(x.n)?x.ok*4+'点 / 200点':x.ok+' / '+x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div></details>`:''}`;
+  <div class="card soft sm" style="margin-top:14px"><b>出題のしくみ</b><br>このアプリの自作問題（読み・書き取り・四字熟語・部首など）から、選んだ級の問題を並べ替えて出す。一問一答で見た問題がそのまま出ることがある。本番の検定は記述式の問題が中心で、これは4択の練習用。合格の目安は協会が公表している「約${PTS[mkyu]}%」を使っている。</div>
+  ${hist.length?`<h2>これまでの成績</h2><div class="card">${hist.map(x=>{const d=new Date(x.t);return `<div class="row" style="justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span class="sm mut">${d.getMonth()+1}/${d.getDate()}　${esc(x.n)}</span><b>${/本番/.test(x.n)?x.ok*4+'点 / 200点':x.ok+' / '+x.tot}　<span style="color:${x.ok/x.tot*100>=(x.pm||70)?'var(--ok)':'var(--ng)'}">${Math.round(x.ok/x.tot*100)}%</span></b></div>`}).join('').replace('border-top:1px solid var(--line)','border-top:0')}${pcts.length>1?`<div class="sm mut" style="margin-top:8px">最高 ${Math.round(Math.max(...pcts)*100)}%・平均 ${Math.round(pcts.reduce((a,b)=>a+b,0)/pcts.length*100)}%（${pcts.length}回）</div>`:''}</div>`:''}`;
 }
 function renderMpre(){
   const pm=PTS[mkyu]||70;
@@ -1252,7 +1253,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 72</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 73</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
