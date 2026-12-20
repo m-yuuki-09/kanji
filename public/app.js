@@ -1138,7 +1138,8 @@ function renderRecord(){
 /* ========= ルーティング ========= */
 const VIEWS=['home','learn','quiz','cards','write','mock','pet','map','shop','friends','me','settings','skin','weak','record','title'];
 const ME_SUB=['settings','skin','weak','record','title'];
-const tabOf=v=>ME_SUB.includes(v)?'me':v==='learn'||v==='write'||v==='cards'||v==='mock'?'home':v==='quiz'&&sess&&sess.stage?'map':v==='quiz'?'home':v;
+let lastTab='home';
+const tabOf=v=>ME_SUB.includes(v)?'me':v==='learn'||v==='write'||v==='cards'||v==='mock'||(v==='quiz'&&!(sess&&sess.stage))?(lastTab==='map'?'map':'home'):v==='quiz'?'map':v;
 const WORLD_KEYS=['k4','k3','p2','k2','p1','k1'];
 function bgmWorld(){const v=location.hash.slice(1);let w=null;
   if(sess&&sess.stage)w=sess.stage.area;else if(v==='map'&&mapSel)w=mapSel;else if(v==='friends'&&FR.play)w=FR.play.room.k;
@@ -1151,6 +1152,7 @@ function bgmSync(){
 function route(){let v=location.hash.slice(1);if(!VIEWS.includes(v))v='home';
   document.body.dataset.view=v;
   VIEWS.forEach(x=>$('#v-'+x).classList.toggle('on',x===v));
+  if(['home','map','shop','pet','friends','me'].includes(v))lastTab=v;
   document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')==='#'+tabOf(v)));
   if(v==='home')renderHome();if(v==='me')renderMe();{const bk=$('#backme');if(bk)bk.hidden=!ME_SUB.includes(v)}if(v==='quiz'&&!sess)renderQMenu();if(v==='cards'&&!csess)renderCMenu();if(v==='write')renderWMenu();if(v==='pet')renderPet();if(v==='map')renderMap();if(v==='mock')renderMock();if(v==='shop')renderShop();
   if(v==='friends'){renderFriends()}else frStop();if(v==='settings')renderSettings();if(v==='skin')renderSkin();if(v==='weak')renderWeak();if(v==='record')renderRecord();if(v==='title')renderTitles();
@@ -1250,7 +1252,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 69</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 70</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
