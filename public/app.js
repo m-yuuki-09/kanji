@@ -757,7 +757,8 @@ const MORDER=ED?['k4']:['k4','k3','p2','k2','p1','k1'];
 const MP=[{k:'real',n:'本番模試',q:50,m:60,d:'本番と同じ60分・200点満点。分野の配分と順番も、本番に近づけた',real:1},{k:'mini',n:'ミニ模試',q:20,m:30,d:'まずはここから。20問・30分'},{k:'full',n:'フル模試',q:40,m:60,d:'その級の問題をすべて解く。40問・60分'}];
 let cur=null,mtick=null;
 try{cur=JSON.parse(localStorage.getItem(MKEY)||'null')}catch(e){}
-if(cur&&!cur.v)cur=null;
+if(cur&&(!cur.v||!Array.isArray(cur.qs)||cur.qs.some(q=>!QM[q.id])))cur=null; /* 問題の入れかえ前に保存された途中の模試は捨てる（問題が出なくなるため） */
+try{if(!cur)localStorage.removeItem(MKEY)}catch(e){}
 const mSave=()=>{try{cur?localStorage.setItem(MKEY,JSON.stringify(cur)):localStorage.removeItem(MKEY)}catch(e){}};
 const fmtT=ms=>{ms=Math.max(0,ms);const s=Math.ceil(ms/1000);return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
 function markRedo(id){const it=Object.assign({b:0,r:0,w:0},S.it[id]);it.b=0;it.w++;it.d=addDays(today(),1);it.t=Date.now();S.it[id]=it}
@@ -1253,7 +1254,7 @@ function renderMe(){
   <div class="card mecal"><div class="row" style="justify-content:space-between"><button class="cnav" data-cm="-1" aria-label="前の月">‹</button><b>${calY}年${calM+1}月</b><button class="cnav" data-cm="1" aria-label="次の月">›</button></div>
     <div class="cwk">${'日月火水木金土'.split('').map(x=>`<span>${x}</span>`).join('')}</div><div class="cgrid">${cells}</div>
     <div class="cdet">${det}</div><div class="sm mut" style="margin-top:4px">この月：${mDays}日学習・${mQ}問</div></div>
-  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 73</div>`:''}`;
+  <div class="merows">${row('weak','weak','弱点分析','苦手がわかる')}${row('title','title','称号','集めて飾る')}${row('skin','skin','着せかえ','主人公の服')}${row('record','record','これまでの記録','合計・模擬試験の結果')}${row('settings','settings','設定','ニックネーム・目標・サウンドなど')}</div>${DEV?`<button id="edsw" class="edtiny">版：${ED?'4級だけ':'ふつう（6級）'}（タップで切りかえ）</button><div class="sm mut" style="text-align:center;margin-top:14px">バージョン 74</div>`:''}`;
 }
 $('#v-me').addEventListener('click',e=>{
   if(e.target.closest('#edsw')){const to=ED?'full':'';if(confirm(to?'「ふつう版（6級）」に切りかえますか？\n進み具合は、4級だけ版とは別に保存されます。':'「4級だけ版」にもどしますか？\n進み具合は、版ごとに別に保存されています。')){try{const tk='gyosei-navi-v1'+(to?'':'-k4');if(!localStorage.getItem(tk)){localStorage.setItem(tk,JSON.stringify({it:{},pf:S.pf,goal:S.goal,pl:{k:'k4',a:1,t:1}}))}if(to)localStorage.setItem('kanji-ed','full');else localStorage.removeItem('kanji-ed')}catch(err){}location.reload()}return}
