@@ -1,0 +1,61 @@
+/* Apple風さわり心地：ばね・すりガラス・押した瞬間の反応（quest.css のあとに読む） */
+:root{
+  --sp:linear(0,0.056,0.17,0.302,0.43,0.543,0.64,0.72,0.784,0.834,0.874,0.904,0.928,0.946,0.959,0.97,0.977,0.983,0.987,0.991,0.993,0.995,0.996,0.997,0.998,1);
+  --spb:linear(0,0.088,0.278,0.499,0.704,0.868,0.984,1.054,1.086,1.092,1.081,1.062,1.042,1.024,1.01,1,0.994,0.992,0.992,0.993,0.995,0.997,0.998,0.999,1,1.001,1.001,1.001,1);
+  --glass:rgba(20,16,12,.7);--hair:rgba(255,255,255,.09);
+}
+/* 1. 入力まわり：拡大・長押しメニュー・青いハイライトを出さない */
+html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;overscroll-behavior-y:none}
+body{touch-action:manipulation;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+input,textarea,[contenteditable],.sel{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+img{-webkit-user-drag:none;-webkit-touch-callout:none}
+/* 2. 文字：Appleの書体・数字は等幅・見出しは太く字間をつめる */
+:root[data-skin=quest] body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Zen Kaku Gothic New",sans-serif;font-weight:500;letter-spacing:.005em;font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+h1,h2,h3{font-weight:800;letter-spacing:-.01em}
+button,input,textarea,select{font-family:inherit}
+/* 3. すりガラス：下のタブ・上のバー */
+:root[data-skin=quest] nav.tabs{background:var(--glass);-webkit-backdrop-filter:blur(22px) saturate(180%);backdrop-filter:blur(22px) saturate(180%);border-top:.5px solid var(--hair)}
+:root[data-skin=quest] nav.tabs a{border-radius:16px;margin:5px 5px;min-height:52px;transition:transform .5s var(--spb),background-color .25s,color .25s}
+:root[data-skin=quest] nav.tabs a[aria-current]{background:rgba(242,163,58,.15);box-shadow:none}
+.mbar{background:var(--glass)!important;-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%)}
+#sndbtn{border-radius:999px!important;-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+/* 4. かどを大きく丸く、線を細く（iOSのグループリスト風） */
+.card,.stg,.qpanel{border-radius:20px}
+button,.qgi,.opt{border-radius:16px}
+.qgi{transition:transform .5s var(--spb),background-color .2s}
+.merows{gap:0;border-radius:20px;overflow:hidden;background:#221c17;border:.5px solid var(--hair)}
+.merow{border:0;border-radius:0;background:transparent;border-bottom:.5px solid var(--hair);padding:16px 16px}
+.merow:last-child{border-bottom:0}
+.merow:active,.merow.pr{background:rgba(255,255,255,.07)}
+/* 5. 押した瞬間にへこみ、はなすとばねで戻る */
+button,a.qgi,#tabs a,.merow,.opt,.wn,.storybtn,[data-a],[role=button]{transition:transform .55s var(--spb),background-color .2s,box-shadow .2s,border-color .2s}
+.pr.pr{transform:scale(.95)!important;transition-duration:.1s!important;transition-timing-function:ease-out!important}
+.opt.pr.pr{transform:scale(.97)!important}
+#tabs a.pr.pr{transform:scale(.9)!important}
+/* 6. 画面のきりかえ・シート：下からばねで出る */
+@media (prefers-reduced-motion:no-preference){
+  .view.on{animation:vin2 .5s var(--sp) both}
+  @keyframes vin2{from{opacity:0;transform:translateY(12px) scale(.995)}to{opacity:1;transform:none}}
+  @keyframes sheetup{from{opacity:0;transform:translateY(46px) scale(.98)}to{opacity:1;transform:none}}
+  @keyframes dimin{from{opacity:0}to{opacity:1}}
+  #evo:not([hidden]){animation:dimin .3s ease-out}
+  #evo:not([hidden]) .evo-in,.lb-in,.qclear{animation:sheetup .6s var(--spb) both}
+  #story:not([hidden]){animation:dimin .35s ease-out}
+  .toast{animation:sheetup .5s var(--spb) both}
+  /* 正解：つぶれ→のびる→ばねで戻る */
+  @keyframes optok2{0%{transform:scale(.93,1.04)}40%{transform:scale(1.045,.97)}100%{transform:none}}
+  .opt.okp,.chs button.okp{animation:optok2 .6s var(--spb)}
+  /* 不正解：ちいさくゆれる（大きくは揺らさない） */
+  @keyframes optng2{0%,100%{transform:none}20%{transform:translateX(-4px)}45%{transform:translateX(3.5px)}70%{transform:translateX(-2px)}}
+  .opt.ngp,.chs button.ngp{animation:optng2 .3s ease-out}
+}
+/* 粒（ごほうび） */
+.fxp{position:fixed;left:0;top:0;width:7px;height:7px;border-radius:50%;pointer-events:none;z-index:200;will-change:transform,opacity}
+@media (prefers-reduced-motion:reduce){.fxp{display:none}}
+/* 7. 配慮：透明度を減らす設定ではすりガラスをやめる */
+@media (prefers-reduced-transparency:reduce){
+  :root[data-skin=quest] nav.tabs,.mbar,#sndbtn{background:#120f0c!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+}
+/* ボタン類のかどを統一（quest.css の細かい指定より強く） */
+:root[data-skin=quest] .stg button,:root[data-skin=quest] .opt,:root[data-skin=quest] .qgi,:root[data-skin=quest] .storybtn,:root[data-skin=quest] .btn{border-radius:16px}
+:root[data-skin=quest] .card{border-radius:20px}
